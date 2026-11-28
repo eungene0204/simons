@@ -86,6 +86,11 @@ REBALANCE_TOPUP_REASON = tr.encode([tr.part(tr.REBALANCE_TOPUP)])
 # 한도에 닿은 횟수+1회에서 끝난다. 상한은 무한 루프 방어일 뿐이다.
 MDD_LIMIT_MAX_ROUNDS = 64
 
+# 1주 값이 종목 몫보다 비싼 후보의 빈자리 채우기(v16.53) 재실행 상한. 루프는 자산을 모르므로
+# 1회차 자산곡선을 참고값으로 넘겨 다시 돌린다 — 참고값과 실제 자산의 작은 차이만 남으므로
+# 보통 1회 재실행으로 끝나고, 상한은 무한 루프 방어다.
+UNAFFORDABLE_MAX_ROUNDS = 3
+
 # 목표 변동성(v16.25) — 자산곡선 최근 N거래일 변동성(연환산)으로 노출을 정한다. 산정 기간은 시장 국면
 # 변동성 판정과 같은 20일 고정(2026-09-20 사용자 결정의 준용), 노출은 5%p 단위 내림(매일 미세 조정
 # 매매를 막는다). 연환산 거래일은 결과 지표와 같은 246.
@@ -563,7 +568,37 @@ class Simulator:
         self.mdd_events = events
         return pf
 
-    def _run_once(self,
+    def _run_once(self, *args, **kwargs) -> vbt.Portfolio:
+        """1회 시뮬레이션 + 1주를 살 수 없던 진입의 빈자리 채우기(v16.53).
+
+        루프는 목표 비중만 정하고 체결(정수 주)은 vectorbt가 하므로, 1주 값이 종목 몫보다
+        비싼 후보도 루프에서는 '편입'으로 세어 자리를 차지했다 — 체결은 0주라 그 자리가
+        보유 기간 내내 현금으로 비었다(무인 실행 결함 d04ebc38: 500만원·10종목에서 4종목만
+        매수). 그런 진입이 있으면 직전 회차 자산곡선을 참고값으로 넘겨 다시 돌리고, 루프는
+        살 수 없는 후보를 건너뛰어 다음 순위 후보로 그 자리를 채운다. 모든 진입이 체결된
+        전략은 1회로 끝나 결과가 종전과 같다."""
+        pf = self._run_once_pass(*args, **kwargs)
+        for _ in range(UNAFFORDABLE_MAX_ROUNDS):
+            if not self._has_unfilled_entries(pf):
+                break
+            nav = np.asarray(pf.value(), dtype=float)
+            pf = self._run_once_pass(*args, nav_hint=nav, **kwargs)
+            if not self.unaffordable_skips:
+                break   # 건너뛴 후보가 없으면 결과가 직전 회차와 같다(다른 사유의 미체결)
+        return pf
+
+    def _has_unfilled_entries(self, pf: vbt.Portfolio) -> bool:
+        """루프가 편입한 (행, 종목) 중 매수 체결이 없는 칸이 있는가(순수 리밸런싱 경로는 None)."""
+        cells = self._entry_cells
+        if not cells:
+            return False
+        from vectorbt.portfolio.enums import OrderSide
+        rec = pf.orders.records_arr
+        buys = rec[rec['side'] == OrderSide.Buy]
+        filled = set(zip(buys['idx'].tolist(), buys['col'].tolist()))
+        return any(cell not in filled for cell in cells)
+
+    def _run_once_pass(self,
                   price_df: pd.DataFrame,
                   exec_price_df: pd.DataFrame,
                   entries_df: pd.DataFrame,
@@ -579,8 +614,10 @@ class Simulator:
                   day_reasons: Optional[np.ndarray] = None,
                   alloc_ctx: Optional[AllocationContext] = None,
                   cash_asset_idx: Optional[int] = None,
-                  size_df: Optional[pd.DataFrame] = None) -> vbt.Portfolio:
-        """1회 시뮬레이션(종전 run 본문). day_reasons(v16.24/25): 노출을 줄인 날의 매도 사유
+                  size_df: Optional[pd.DataFrame] = None,
+                  nav_hint: Optional[np.ndarray] = None) -> vbt.Portfolio:
+        """1회 시뮬레이션(종전 run 본문). nav_hint(v16.53): 직전 회차 자산곡선 — 있으면 1주 값이
+        종목 몫(목표 비중 × 그날 자산)을 넘는 후보를 건너뛴다(_run_once 참고). day_reasons(v16.24/25): 노출을 줄인 날의 매도 사유
         (인코딩, 없는 날은 None) — 최대 낙폭 한도·계절 필터·목표 변동성이 시장 국면 사유 대신 남긴다."""
 
         # {symbol: {날짜문자열: 정밀 청산 사유}} — 신호/리스크로 설명되지 않는 청산
@@ -592,6 +629,11 @@ class Simulator:
         # 매수 조건 충족 종목이 빈 자리(슬롯)보다 많아 순위가 골라야 했던 날 수(v16.3) —
         # 엔진이 "무엇이 골랐는지" 고지할지 판정하는 근거(랭킹을 말하지 않은 전략의 넘친 날).
         self.overflow_days: int = 0
+        # 루프가 편입한 (행, 종목) — 체결 대조로 빈자리 재실행 여부를 정한다(v16.53).
+        # 순수 리밸런싱 경로는 None(그 경로는 이 루프를 거치지 않는다).
+        self._entry_cells: Optional[List[tuple]] = None
+        # 1주 값이 몫보다 비싸 건너뛴 후보 수(v16.53, 마지막 회차 기준).
+        self.unaffordable_skips: int = 0
         # 매수 조건이 후보를 정하는 전략(신호·재무 필터, 엔진이 표시). 리밸런싱을 켜도
         # 달력 회전이 아니라 조건이 진입·청산을 이끈다 — 순수 랭킹(선정=진입)과 구분.
         entry_signal_driven = bool(risk_params.get('entry_signal_driven', False))
@@ -703,6 +745,8 @@ class Simulator:
         symbols = entries_df.columns.tolist()
         num_symbols = len(symbols)
         n_rows = len(entries_df)
+        entry_cells: List[tuple] = []
+        self._entry_cells = entry_cells
 
         price_values = price_df.values
         # 지정가·분할 매수는 셀 체결가를 바꾼다 — 그때만 복사해 vbt에 넘긴다(없으면 원본 그대로).
@@ -1263,6 +1307,22 @@ class Simulator:
                                     self.sizing_fallbacks += 1
                             else:
                                 sizing_w = _kelly_weight(kelly_wins, kelly_losses, sizing['fraction'])
+                        if nav_hint is not None:
+                            # 1주도 살 수 없는 후보는 자리를 차지하지 않는다(v16.53) — 다음 후보로.
+                            if (inv_vals is None and exp_vals is None and alloc_row is None
+                                    and sizing_w is None):
+                                w = cur_size if weight_cap is None else min(cur_size, weight_cap)
+                            else:
+                                w = _entry_base_size(
+                                    cur_size, inv_vals, inv_norm, i, s_idx, weight_cap,
+                                    alloc_row=alloc_row, sizing_w=sizing_w) * cur_exp
+                            if tranches is not None:
+                                w = (w / tranches[0] if tranches[2] is None
+                                     else w * tranches[2][0] / 100.0)
+                            if w * nav_hint[i] < float(ep) * (1.0 + buy_fee):
+                                self.unaffordable_skips += 1
+                                continue
+                        entry_cells.append((i, int(s_idx)))
                         active_mask[s_idx] = True
                         active_count += 1
                         entry_day[s_idx] = i
