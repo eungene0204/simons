@@ -7869,8 +7869,8 @@ def test_prompt_does_not_contradict_supported_minimum_holding_period():
     from strategy_conversation.interpreter.prompts import _OUTPUT_SHAPE, build_system_prompt
 
     prompt = build_system_prompt()
-    assert "최소 N거래일 보유→portfolio.min_hold_period_days=N" in prompt
-    assert "최대 N거래일 보유→portfolio.hold_period_days=N" in prompt
+    assert '최소 N거래일 보유→portfolio.min_hold_period_days="Nd"' in prompt
+    assert '최대 N거래일 보유→portfolio.hold_period_days="Nd"' in prompt
     assert "'최소 N개월 보유'·'최소 보유" not in prompt
     portfolio_keys = list(_OUTPUT_SHAPE["strategy"]["portfolio"])
     assert portfolio_keys.index("min_hold_period_days") == portfolio_keys.index("hold_period_days") - 1

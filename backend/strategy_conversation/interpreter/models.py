@@ -109,6 +109,22 @@ def _coerce_number(v: Any) -> Any:
     return v
 
 
+# 보유 기간 옮겨 적기 표기("60d"·"2w"·"3m"·"1y") → 거래일 정수(형식 정규화).
+# 인터프리터는 보유 기간을 **말한 단위 그대로** 옮겨 적고, 거래일 환산은 여기서 한다.
+# 환산표(1개월=21, 3개월=63)를 프롬프트로 외우게 하던 시절 nemotron이 '60거래일 보유'를
+# 3개월 값 63으로 끌어당겼다(2026-11-28 실측 3/3). 기간·금액 옮겨 적기와 같은 계약이다.
+_HOLD_SPAN_RE = re.compile(r"^\s*(\d+)\s*([dwmy])\s*$", re.IGNORECASE)
+_HOLD_SPAN_DAYS = {"d": 1, "w": 5, "m": 21, "y": 252}
+
+
+def _normalize_hold_span(v: Any) -> Any:
+    if isinstance(v, str):
+        m = _HOLD_SPAN_RE.match(v)
+        if m:
+            return int(m.group(1)) * _HOLD_SPAN_DAYS[m.group(2).lower()]
+    return _coerce_number(v)
+
+
 # ─── 조건 표현 ────────────────────────────────────────────────────────────────
 
 class StrategyCondition(BaseModel):
@@ -701,8 +717,9 @@ class PortfolioSpec(BaseModel):
     )
 
     _coerce_count = field_validator(
-        "selection_count", "hold_period_days", "weighting_lookback_days", "min_hold_period_days",
-        mode="before")(_coerce_number)
+        "selection_count", "weighting_lookback_days", mode="before")(_coerce_number)
+    _coerce_hold = field_validator(
+        "hold_period_days", "min_hold_period_days", mode="before")(_normalize_hold_span)
     _coerce_pct = field_validator(
         "selection_percent", "max_weight_percent", "max_sector_weight_percent", "rebalance_band_percent",
         "absolute_momentum_threshold_percent", mode="before"
@@ -1441,6 +1458,13 @@ class PatchOp(BaseModel):
         default=None,
         description="이 패치를 요청한 사용자 원문 조각(그대로 인용). 환각 게이트의 출처 대조에 쓰인다",
     )
+
+    @model_validator(mode="after")
+    def _normalize_hold_value(self):
+        # 보유 기간 패치도 옮겨 적기 표기("60d")로 올 수 있다 — 거래일 정수로 맞춘다.
+        if self.path in ("/portfolio/hold_period_days", "/portfolio/min_hold_period_days"):
+            self.value = _normalize_hold_span(self.value)
+        return self
 
 
 # ─── 최상위 계약 ──────────────────────────────────────────────────────────────

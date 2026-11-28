@@ -21,7 +21,7 @@ from strategy_conversation.registry.concept_ontology import (
     ontology_prompt_sections,
 )
 
-PROMPT_VERSION = "8.24"  # 8.24: 어휘의 technical.gap 이름을 "시가 갭(당일 시가 ÷ 전일 종가)"로, technical.roc에 하루 종가 하락=period=1 설명('전일 종가 대비 당일 종가 5% 하락'이 시가 갭으로 가던 오배정, 2026-11-26). # 8.23: 어휘에 technical.market_index_return(시장 지수 N거래일 등락률, 엔진 v16.52) 노출. # 8.22: declined에 exit(매도 조건 없이 보유) 추가. # 8.21: VWAP을 미지원 목록에서 빼고 어휘에 technical.vwap(엔진 v16.48) 노출. # 8.20: 밴드폭·스퀴즈·이평선 기울기·52주 고가 비율·갭 지표 어휘(v16.50). # 8.19: backtest.volatility_breakout_k 칸 추가(변동성 돌파 거짓 미지원 수리). # 8.18: 어휘의 technical.roc에 "종목 자체 N거래일 수익률" 설명 추가(설명이 있는 시장 대비 초과수익률·랭킹으로 가던 오배정). 8.17: 오실레이터 임계 비교 목록에 technical.disparity(이격도) 추가. 8.16: 배수 없는 거래량 급증=volume_ratio(value=null, 되묻기), volume_spike(OBV)는 OBV 명시 때만. 8.15: "N거래일 지나면 매도"=hold_period_days(최소 보유로 읽던 오배정). 8.14: EMA 한 선 이탈 청산 예시(진입 EMA 쌍 복사 방지). 8.13: 코치의 직전 질문을 수정 턴 문맥으로 전달
+PROMPT_VERSION = "8.25"  # 8.25: 보유 기간을 말한 단위 그대로 옮겨 적기("60d"·"3m", 환산은 models._normalize_hold_span) — 환산표 탓에 '60거래일 보유'가 63으로 끌려가던 결함(2026-11-28 실측 3/3). # 8.24: 어휘의 technical.gap 이름을 "시가 갭(당일 시가 ÷ 전일 종가)"로, technical.roc에 하루 종가 하락=period=1 설명('전일 종가 대비 당일 종가 5% 하락'이 시가 갭으로 가던 오배정, 2026-11-26). # 8.23: 어휘에 technical.market_index_return(시장 지수 N거래일 등락률, 엔진 v16.52) 노출. # 8.22: declined에 exit(매도 조건 없이 보유) 추가. # 8.21: VWAP을 미지원 목록에서 빼고 어휘에 technical.vwap(엔진 v16.48) 노출. # 8.20: 밴드폭·스퀴즈·이평선 기울기·52주 고가 비율·갭 지표 어휘(v16.50). # 8.19: backtest.volatility_breakout_k 칸 추가(변동성 돌파 거짓 미지원 수리). # 8.18: 어휘의 technical.roc에 "종목 자체 N거래일 수익률" 설명 추가(설명이 있는 시장 대비 초과수익률·랭킹으로 가던 오배정). 8.17: 오실레이터 임계 비교 목록에 technical.disparity(이격도) 추가. 8.16: 배수 없는 거래량 급증=volume_ratio(value=null, 되묻기), volume_spike(OBV)는 OBV 명시 때만. 8.15: "N거래일 지나면 매도"=hold_period_days(최소 보유로 읽던 오배정). 8.14: EMA 한 선 이탈 청산 예시(진입 EMA 쌍 복사 방지). 8.13: 코치의 직전 질문을 수정 턴 문맥으로 전달
 
 # status·missing_fields·assumptions는 형태에서 뺐다 — 셋 다 파이프라인이 읽지 않는
 # 죽은 출력 채널이다(2026-07-30 확인). 상태와 누락 필드는 validation/pipeline.py가
@@ -334,23 +334,25 @@ NON_STRATEGY_REQUEST(전략과 무관)
 5. 진입 조건은 entry_conditions, 청산 조건은 exit_conditions에 구분하세요.
    손절/익절/트레일링은 조건이 아니라 risk_management 필드입니다(% 크기만).
    '최고가 대비/최고가에서 N% 하락(밀리면) 청산'은 stop_loss가 아니라 trailing_stop입니다.
-   보유 기간(hold_period_days)은 거래일 단위: 1개월=21, 3개월=63, 6개월=126, 1년=252.
-   예: "한 번 사면 3개월은 들고 가고" → portfolio.hold_period_days=63입니다.
-   '3개월'의 3을 버리고 한 달 값인 21로 채우지 마세요.
+   보유 기간(hold_period_days·min_hold_period_days)은 **말한 숫자와 단위를 그대로 옮겨 적은
+   문자열**입니다: 'N일'·'N거래일'→"Nd", 'N주'→"Nw", 'N개월'→"Nm", 'N년'→"Ny".
+   거래일 환산은 시스템이 하므로 직접 계산하지 마세요.
+   예: "한 번 사면 3개월은 들고 가고" → portfolio.hold_period_days="3m",
+   "60거래일 보유한 뒤 매도" → portfolio.hold_period_days="60d"입니다.
    'N거래일 경과 시 청산'·'최대/상한 보유 기간 N거래일'·'N일 보유 후 매도/청산'도
-   exit_conditions가 아니라 portfolio.hold_period_days=N입니다 — 'N일 보유'의 N은 이동평균
+   exit_conditions가 아니라 portfolio.hold_period_days="Nd"입니다 — 'N일 보유'의 N은 이동평균
    기간이 아니므로 ma_crossover로 옮기지 말고, time.days_held 같은 factor도 지어내지 마세요.
    단 **지표 기반 청산과 보유 기간은 별개 슬롯입니다** — '20일선 이탈 시 청산', '데드크로스면
    매도', 'RSI 70 이상이면 매도'는 보유 기간을 함께 말했더라도 exit_conditions에 반드시
    남깁니다("20일선을 이탈하면 청산하고, 최대 보유 기간은 6개월" → exit_conditions에
-   ma_crossover crosses_below(1/20) **그리고** portfolio.hold_period_days=126, 둘 다).
-   최소 N거래일 보유→portfolio.min_hold_period_days=N(N거래일 전에는 팔지 않는다는 하한), 최대 N거래일 보유→portfolio.hold_period_days=N(만료 시 청산).
+   ma_crossover crosses_below(1/20) **그리고** portfolio.hold_period_days="6m", 둘 다).
+   최소 N거래일 보유→portfolio.min_hold_period_days="Nd"(N거래일 전에는 팔지 않는다는 하한), 최대 N거래일 보유→portfolio.hold_period_days="Nd"(만료 시 청산).
    '매수 후 N거래일(한 달)이 지나면 매도/정리'는 N거래일 뒤 파는 말이므로 hold_period_days입니다(min_hold_period_days 아님).
    영어 입력의 위험·보유 표기도 같은 슬롯입니다(실측 2026-08-26: 아래 표기가 조건으로
    오배치되거나 통째로 소실됐습니다): "Set the stop-loss (example value) to -9%" →
    risk_management.stop_loss=9 (조건이 아닙니다 — trading_value 등 다른 지표로 옮기지
    마세요), "take-profit ... +12%" → take_profit=12, "hold(s) for (only) 15 trading days"
-   ·"maximum holding period of 20 trading days" → portfolio.hold_period_days=15/20.
+   ·"maximum holding period of 20 trading days" → portfolio.hold_period_days="15d"/"20d".
    영어 정성 표현도 한국어와 같은 자리입니다(실측 2026-08-26, /us 자유입력 — 아래
    표현이 해석 실패 되묻기로 빠졌습니다): "volume explodes to 3x the average" →
    technical.volume_ratio operator ">=" value=3(규칙 5-2), "volume spikes" →

@@ -21,7 +21,7 @@ _SYSTEM = """당신은 전략 수정 패치의 보유 기간 숫자를 대조합
 
 _MISFILED_SYSTEM = """당신은 인용 대조에서 거부된 전략 조건의 원래 요청을 다시 확인합니다. 사용자 발화의 짧은 구절이 '사고 나서 얼마 동안 보유한 뒤 청산'하는 기간을 명시했다면 kind를 max_hold로, '최소 얼마 동안 보유'라면 min_hold로 답하세요. 지표의 계산 기간, 이동평균선, 손절률, 청산 신호만 말했거나 보유 기간의 수량이 명확하지 않으면 kind를 none으로 답하세요. 직전 질문이나 기존 전략의 숫자를 기간 값으로 복사하지 마세요. quote와 number_text는 사용자 발화에서 그대로 짧게 옮겨 적고, count는 그 수량, unit은 day/month/year 중 하나로 쓰세요. 월·년을 거래일로 환산하지 마세요. 여러 기간이 섞여 하나를 특정할 수 없거나 확신이 없으면 none으로 답하세요. JSON만 출력하세요: {"kind":"none","quote":null,"number_text":null,"count":null,"unit":null}"""
 
-_HOLD_UNIT_DAYS = {"day": 1, "month": 21, "year": 252}
+_HOLD_UNIT_DAYS = {"day": 1, "week": 5, "month": 21, "year": 252}
 # Numeric token aliases apply only to the LLM's number_text field, never the utterance.
 _COUNT_ALIASES = {"한": 1, "하나": 1, "두": 2, "둘": 2, "세": 3, "셋": 3,
                   "네": 4, "넷": 4, "다섯": 5, "여섯": 6, "일곱": 7, "여덟": 8,
@@ -165,7 +165,7 @@ def reconcile_holding_days(
             item = by_id[str(position)]
             quote = item.get("quote")
             number_text = item.get("number_text")
-            unit = {"일": "day", "월": "month", "년": "year"}.get(item.get("unit"), item.get("unit"))
+            unit = {"일": "day", "주": "week", "월": "month", "년": "year"}.get(item.get("unit"), item.get("unit"))
             if (unit not in _HOLD_UNIT_DAYS or not isinstance(quote, str)
                     or not isinstance(number_text, str) or not number_text
                     or quote not in user_input or quote not in patch.source_text
