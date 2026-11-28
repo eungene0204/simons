@@ -312,6 +312,34 @@ def _market_cap_snapshot(date_str: str) -> dict:
     return _MCAP_SNAPSHOT_CACHE[date_str]
 
 
+def _readjust_new_corporate_actions(df_combined: pl.DataFrame, symbol: str, last_date) -> pl.DataFrame:
+    """새로 붙인 봉에 기업 행위(무상증자·분할·병합)가 있으면 그 이전 가격을 소급 조정한다.
+
+    새 봉만 덧붙이면 기업 행위 이전 가격이 조정되지 않은 채 남는다(2026-11-28 사고: 가온전선
+    1.8배 무상증자가 하루 -42%로 남아 백테스트 손익을 왜곡, 2026-06 이후 156종목). 판정·조정은
+    backend/engine/corporate_action_adjust — KIS 수정주가가 확인할 때만 조정(못 부르면 보고만).
+    """
+    from backend.engine.corporate_action_adjust import kis_step_factory, readjust
+    try:
+        pdf = df_combined.to_pandas()
+        start_row = int((pd.to_datetime(pdf["date"]) < pd.Timestamp(last_date)).sum())
+        kis_step = None
+        try:
+            from backend.scripts.resync_kis_adjusted import _fetch_window
+            kis_step = kis_step_factory(_fetch_window)
+        except Exception as e:  # noqa: BLE001 — KIS가 없으면 조정하지 않는다(보고만)
+            print(f"[WARNING] KIS adjusted unavailable ({e}); corporate action left for engine safety net")
+        out, report = readjust(pdf, symbol, kis_step, start_row=max(1, start_row))
+        for r in report:
+            print(f"[INFO] corporate action {symbol}: {r}")
+        if not any(r["applied"] for r in report):
+            return df_combined
+        return pl.from_pandas(out).cast(df_combined.schema, strict=False).select(df_combined.columns)
+    except Exception as e:  # noqa: BLE001 — 조정 실패가 일일 갱신을 막지 않는다(엔진 안전장치가 남음)
+        print(f"[WARNING] corporate action readjust failed for {symbol}: {e}")
+        return df_combined
+
+
 def update_ohlcv_incremental(symbol, data_dir):
     """Update parquet file with latest data if exists, else full download.
 
@@ -357,6 +385,7 @@ def update_ohlcv_incremental(symbol, data_dir):
             .unique(subset=["date"], keep="last")
             .sort("date")
         )
+        df_combined = _readjust_new_corporate_actions(df_combined, symbol, last_date)
         df_combined.write_parquet(file_path)
         return True
 

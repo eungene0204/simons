@@ -928,6 +928,12 @@ LLM Strategy Interpreter (interpreter/llm_strategy_interpreter.py)
 > 종가 기준 돌파(엔진 v16.44, 2026-10-29): 돌파 조건이 있는 턴에만 전용 판정 `interpreter/breakout_basis_check.py`가 인용의 가격 기준(close/intraday/unspecified)을 묻고, close면 `parameters.price_basis="close"`(문자열 조건 파라미터, `STRING_CONDITION_PARAMS`) → `TechnicalSignal.price_basis` → 엔진 `priceBasis:"close"`(종가 vs 직전 N일 최고·최저 종가, `close_{N}_max/min` 열)로 옮긴다. 메인 프롬프트는 이 칸을 모른다. 판정 실패·애매함은 고가·저가 기준 유지.
 > 시작일 매수(엔진 v16.45, 2026-10-29): `technical.buy_at_start`(매수 전용·파라미터 없음) → 엔진 `buy_at_start` 조건. phase1이 진입 그룹에 이 조건이 있을 때만 `__window_start` 열(창 첫 봉=1, 직전 봉이 없으면 둘째 봉 — 유동성 게이트가 전일 거래대금을 보기 때문)을 얹고, 신호 평가가 그 열을 읽는다. 청산 칸은 NOT_APPLICABLE(`strategy_slots.has_buy_at_start`·프론트 `hasBuyAtStart`)·완결성 ⑤ 면제. 마지막 날 강제 정산은 엔진 기존 동작.
 > 밴드폭·기울기·고가 비율·갭(엔진 v16.50, 2026-11-09, FR-STR-091): 열 이름은 `engine/indicator_columns.py` 도우미가 정본이고, `indicators._add_condition_columns`가 계산한다. 밴드폭은 창이 차기 전 값을 비워 신규 상장 초기의 짧은 창이 스퀴즈 기준이 되지 않게 한다.
+
+> 빈자리 채우기(엔진 v16.53, 2026-11-28, FR-BT-095): `Simulator._run_once`는 `_run_once_pass`를 감싼다. 루프는 목표 비중만 정하고 정수 주 체결은 vectorbt가 하므로, 편입한 (행, 종목) 중 매수 체결이 없는 칸이 있으면 직전 회차 `pf.value()`를 `nav_hint`로 넘겨 다시 돌리고 루프가 `목표 비중 × nav_hint[i] < 체결가 × (1+매수 수수료)`인 후보를 건너뛴다(최대 `UNAFFORDABLE_MAX_ROUNDS`=3회, 건너뛴 후보가 없으면 중단).
+>
+> 보유 기간 옮겨 적기(프롬프트 8.25, FR-STR-093): `PortfolioSpec.hold_period_days`·`min_hold_period_days`와 보유 경로 `PatchOp.value`는 `models._normalize_hold_span`이 "60d"·"2w"·"3m"·"1y"를 거래일 정수로 바꾼다.
+>
+> 기업 행위 소급 조정(2026-11-28, FR-BT-096): `engine/corporate_action_adjust.readjust`가 parquet 가격 열의 연속성을 데이터 단계에서 고친다 — 엔진 `DataLoader._sanitize_corporate_actions`(불러올 때, 하루 +60%/-45% 밖만)의 앞단. 일일 갱신 `scripts/sync_data._readjust_new_corporate_actions`(새 봉 구간만)와 일괄 `backend/scripts/readjust_corporate_actions.py`(dry-run 기본, `--apply`는 프로덕션 전용)가 쓴다.
 > 변동성 돌파 체결(엔진 v16.46, 2026-11-05, FR-BT-092): 위험 설정 `volatility_breakout_k`. `backtest_engine.py`가 시가 체결(next_open·시가 기준)이 아니면 경고와 함께 키를 빼고, 매수 조건이 없으면 진입 패널을 거래 가능 마스크로 채운다(이후 유니버스·유동성 마스크는 그대로). `simulator.py` 조건 루프(Step 3)가 후보마다 '시가 + 전일 고저폭 × k'에 그날 고가가 닿았는지 보고 돌파가로 체결가를 덮고(지정가와 같은 셀 체결가 덮어쓰기), 진입 즉시 이월 청산(`pending_exit`)으로 예약해 다음 거래 가능일 Step 0이 시가에 방출한다. 순수 리밸런싱 경로로 가지 않도록 `loop_only`에 포함한다. 해석 레인(인터프리터·컴파일러·디컴파일러) 배선은 없다 — 연구노트 계산(`scripts/research_classic_techniques.py`)만 쓴다.
     └── 조건을 평이한 문장으로 옮겨 적어 보여주고 항목마다 expresses(yes/no/unclear)·
         describes(moving_average/bollinger/new_high_breakout/intraday/other 등) enum을 받음 →
