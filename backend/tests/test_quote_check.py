@@ -224,6 +224,72 @@ def test_market_cap_with_user_value_is_not_checked():
     assert quote_check.targets_for_intent(intent, MARKET_TEXT) == []
 
 
+VALUE_TRAP_TEXT = (
+    "KOSPI 종목 중 PER과 PBR이 낮은 편이면서 최근 60거래일 수익률도 양호한 종목을 함께 보고 싶습니다. "
+    "너무 단순한 저평가 함정은 피하고 싶은 의도입니다. 월 1회 리밸런싱으로 상위 10종목을 유지하고, "
+    "손절 -10%, 익절 +20%를 적용해 주세요."
+)
+
+
+def value_trap_intent():
+    # 2026-11-28 예시 25 트레이스(nemotron-3.5-super-vl 2/2): 의도 문구를 인용으로 단 값 없는 ROE 조건.
+    return StrategyIntent.model_validate({"intent": "CREATE_STRATEGY", "strategy": {
+        "universe": {"markets": ["KOSPI"]},
+        "entry_conditions": [
+            {"factor": "fundamental.roe_or_gpa", "operator": ">=", "value": None,
+             "unit": "percent", "source_text": "너무 단순한 저평가 함정은 피하고 싶은 의도"},
+        ],
+        "ranking": [{"metric": "fundamental.per", "direction": "bottom"},
+                    {"metric": "fundamental.pbr", "direction": "bottom"}],
+    }})
+
+
+def test_valueless_fundamental_from_intent_phrase_is_removed_with_notice():
+    intent = value_trap_intent()
+    calls = []
+
+    def chat(system, user, **kwargs):
+        calls.append(user)
+        return response("no", "other")
+
+    verdicts = primary._check_condition_quotes(intent, VALUE_TRAP_TEXT, chat)
+    notices = primary._drop_fabricated_conditions(intent, VALUE_TRAP_TEXT, verdicts)
+    assert intent.strategy.entry_conditions == []
+    assert "ROE(자기자본이익률)이(가) 기준값 이상인 종목만" in calls[0]
+    assert len([c for c in calls if "[조건]" in c]) == 2  # 제거는 독립 재확인이 일치할 때만
+    assert notices == ["'너무 단순한 저평가 함정은 피하고 싶은 의도'은(는) 구체적인 조건으로 확인되지 않아 "
+                       "ROE(자기자본이익률) 조건을 추가하지 않았어요."]
+    from strategy_conversation.response.output_guard import guard_text
+    assert guard_text(notices[0]) == notices[0]
+
+
+@pytest.mark.parametrize("confirmation", [response("yes", "other"), RuntimeError("down")])
+def test_valueless_fundamental_kept_without_confirmed_rejection(confirmation):
+    intent = value_trap_intent()
+    calls = []
+
+    def chat(system, user, **kwargs):
+        calls.append(system)
+        if len(calls) == 1:
+            return response("no", "other")
+        if isinstance(confirmation, Exception):
+            raise confirmation
+        return confirmation
+
+    verdicts = primary._check_condition_quotes(intent, VALUE_TRAP_TEXT, chat)
+    primary._drop_fabricated_conditions(intent, VALUE_TRAP_TEXT, verdicts)
+    assert len(intent.strategy.entry_conditions) == 1
+
+
+def test_valueless_fundamental_checked_only_on_create_and_valued_skipped():
+    intent = value_trap_intent()
+    cond = intent.strategy.entry_conditions[0]
+    assert quote_check.targets_for_intent(intent, VALUE_TRAP_TEXT) == [(cond, "entry_conditions")]
+    assert quote_check.targets_for_intent(intent, VALUE_TRAP_TEXT, only=[cond]) == []
+    cond.value = 10.0
+    assert quote_check.targets_for_intent(intent, VALUE_TRAP_TEXT) == []
+
+
 def hold_quote_intent(hold_days):
     # 2026-10-28 속설 #29 트레이스: 보유 기간 구절로 120일 이동평균 매수 조건을 지어냈다.
     return StrategyIntent.model_validate({"intent": "CREATE_STRATEGY", "strategy": {

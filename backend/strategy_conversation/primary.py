@@ -1904,6 +1904,16 @@ def _drop_fabricated_conditions(
                     shape_copies.append({"role": role, "factor": cond.factor,
                                          "quote": cond.source_text, "market_size": False})
                     continue
+                # 바람·의도 문구로 지어낸 값 없는 재무 조건(2026-11-28 예시 25 "저평가 함정은 피하고 싶은
+                # 의도"→ROE) — 아래 '신호의 근거' 문구는 재무 조건에 맞지 않아 조건 이름으로 알린다.
+                if (quote_check.is_valueless_fundamental(cond)
+                        and len(source) <= _QUOTED_FEATURE_MAX_LEN):
+                    spec = REGISTRY.get(quote_check._canonical_factor(cond.factor))
+                    notices.append(
+                        f"'{source}'은(는) 구체적인 조건으로 확인되지 않아 "
+                        f"{spec.display_name if spec else '재무'} 조건을 추가하지 않았어요."
+                    )
+                    continue
                 # 다른 매수 기준(필터·랭킹)을 받는 '매수' 같은 말로 지어낸 시작일 매수 — 사용자의 매수
                 # 기준은 다른 칸에 반영돼 있어 "근거로 확인되지 않아" 안내는 거짓 딱지다(2026-10-29).
                 if quote_check._canonical_factor(cond.factor) == quote_check.BUY_AT_START_FACTOR:
@@ -2687,6 +2697,10 @@ def _run_primary_parse_once(
     # 출처 인용 대조(환각 조건 가드) — 파라미터 보정 뒤, 검증 전에 뺀다(환각 조건이
     # 완결성 검증에 들어가면 지어낸 조건의 값을 사용자에게 되묻는 사고가 된다).
     repair_notices += _drop_fabricated_conditions(result.intent, user_input, quote_verdicts)
+    # 순위 기준 대조 — 복합 순위에 끼운 재무 지표는 인용이 없어 위 가드가 못 본다(2026-11-29 예시 25).
+    from strategy_conversation.interpreter.ranking_check import drop_unrequested_rankings
+
+    repair_notices += drop_unrequested_rankings(result.intent, user_input, recall_chat)
     held_conditions = checks.filter_conditions(result.intent.strategy) if result.intent.strategy else []
     # 검증 전 스냅샷: capability validator는 정본 목록 밖 섹터 표현('이재명 관련주')을
     # 미지원으로 판정하며 universe.sectors에서 제거한다. term-in 해석 체인(§ 11-3)의

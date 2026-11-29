@@ -184,7 +184,10 @@ def _has_rank(p: dict, metric: str) -> bool:
     ranking_metric=market_cap으로 반영됐는데 시가총액 미탐지로 보고됐다)."""
     if p.get("ranking_metric") == metric:
         return True
-    return any(r.get("metric") == metric for r in p.get("ranking") or []
+    # 여러 지표를 섞은 순위(ranking_metric="composite")는 성분을 ranking_components에 싣는다 —
+    # 이 칸을 안 보면 PER·PBR 복합 랭킹이 미탐지로 잡힌다(2026-11-28 예시 25).
+    return any(r.get("metric") == metric
+               for r in (p.get("ranking") or []) + (p.get("ranking_components") or [])
                if isinstance(r, dict))
 
 
@@ -217,10 +220,10 @@ def duplicated_conditions(items: list[dict]) -> list[str]:
 
 # These patterns inspect only generated questions and notices, never example input.
 COVERAGE_CHECKS: list[tuple[str, str, Any]] = [
-    ("PBR", r"PBR|P/B", lambda p: _has_fund(p, "pbr")),
-    ("PER", r"PER|P/E", lambda p: _has_fund(p, "per")),
-    ("ROE", r"ROE", lambda p: _has_fund(p, "roe_or_gpa")),
-    ("부채비율", r"부채비율|debt", lambda p: _has_fund(p, "debt_ratio")),
+    ("PBR", r"PBR|P/B", lambda p: _has_fund(p, "pbr") or _has_rank(p, "pbr")),
+    ("PER", r"PER|P/E", lambda p: _has_fund(p, "per") or _has_rank(p, "per")),
+    ("ROE", r"ROE", lambda p: _has_fund(p, "roe_or_gpa") or _has_rank(p, "roe_or_gpa")),
+    ("부채비율", r"부채비율|debt", lambda p: _has_fund(p, "debt_ratio") or _has_rank(p, "debt_ratio")),
     ("시가총액", r"시가총액|시총|market\s*cap",
      lambda p: _has_fund(p, "market_cap") or _has_rank(p, "market_cap")),
     ("거래대금", r"거래대금|trading\s*value|dollar\s*volume|turnover",

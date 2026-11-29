@@ -611,3 +611,13 @@ def test_annotated_condition_outcomes(qatd, changes, status):
     template = next(t for t in qatd.load_templates() if t.title == "PER·RSI 반등 조건")
     outcome = qatd.condition_outcomes(template, {"parsed": {}, **changes})[0]
     assert outcome == {"quote": "PER 10 이하", "status": status}
+
+
+def test_composite_ranking_components_count_as_detected(qatd):
+    """2026-11-28 예시 25: PER·PBR이 복합 랭킹 성분(ranking_components)으로 반영됐는데 미탐지로 셌다."""
+    parsed = {"ranking_metric": "composite", "fundamental_filters": [], "ranking_components": [
+        {"metric": "per", "direction": "bottom"}, {"metric": "pbr", "direction": "bottom"},
+        {"metric": "relative_return", "direction": "top", "lookback_days": 60}]}
+    checks = {name: check for name, _pattern, check in qatd.COVERAGE_CHECKS}
+    assert checks["PER"](parsed) and checks["PBR"](parsed)
+    assert not checks["ROE"](parsed)

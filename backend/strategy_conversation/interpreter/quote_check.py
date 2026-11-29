@@ -86,6 +86,17 @@ def is_generic_signal(factor: Optional[str]) -> bool:
 # (nemotron-3.5-super-vl 3회 중 2회) 사용자에게 시총 기준값을 되물었다. 값이 있으면 사용자가 수치를
 # 말한 것이라 묻지 않는다.
 MARKET_CAP_FACTOR = "fundamental.market_cap"
+# 값 없는 그 밖의 재무 조건(2026-11-28 예시 25): "너무 단순한 저평가 함정은 피하고 싶은 의도"를 인용으로 단
+# ROE 조건을 지어내고(nemotron-3.5-super-vl 2/2) "ROE 기준값을 얼마로 할까요?"를 되물었다. 시가총액과 같은
+# 계약(생성 턴만, 두 번 확인된 거절만 빼고 판정 실패·unclear는 남김). 거래대금은 전용 판정(trading_value_check) 소관.
+_VALUELESS_FUNDAMENTAL_EXCLUDED = (MARKET_CAP_FACTOR, "fundamental.trading_value")
+
+
+def is_valueless_fundamental(cond: Any) -> bool:
+    """값 없는 재무 조건인가(시가총액·거래대금 제외) — LLM 출력 factor ID와 value 칸만 본다."""
+    factor = _canonical_factor(getattr(cond, "factor", None)) or ""
+    return (getattr(cond, "value", None) is None and factor.startswith("fundamental.")
+            and factor not in _VALUELESS_FUNDAMENTAL_EXCLUDED)
 
 EXPRESSES = frozenset({"yes", "no", "unclear"})
 DESCRIBES = frozenset({"moving_average", "bollinger", "new_high_breakout", "ranking",
@@ -99,6 +110,7 @@ expresses — [전략 문장]이 실제로 그 조건을 요청하고 인용 조
 판단이 어려우면 "unclear". 인용만 따로 읽어 원문에 없는 매도 규칙을 추론하지 마세요.
 describes — 실제 요청과 인용이 함께 가리키는 신호: 이동평균선·골든크로스·데드크로스면 "moving_average", 볼린저 밴드면 "bollinger", 신고가·N일 고점 돌파·N일 저가 이탈·박스권 돌파면 "new_high_breakout", 수익률·상대강도 순위로 상위 종목을 고르는 말이면 "ranking", 소형주·중형주·시가총액처럼 회사 규모로 대상을 좁히는 말이면 "market_size", 'N분'·'분봉'·'장 시작 후 첫 N분'처럼 하루 안의 시간을 기준으로 삼는 말이면 "intraday", 그 밖이거나 원문에 없는 조작 인용이면 "other".
 'KOSPI 종목'·'코스닥 종목'처럼 시장 이름만 말한 인용은 회사 규모가 아니므로 시가총액 조건에 대해 no/other입니다.
+재무 지표 조건은 원문이 그 지표나 그 성질(수익성·저평가·부채 등)을 종목의 조건으로 말하면 yes, 지표를 정하지 않고 바람·의도만 말한 인용이면 no/other입니다.
 인용 자체가 '최근 60거래일 수익률 상위'처럼 수익률 순위로 종목을 고르는 말이면 조건과 맞지 않아도 describes는 "ranking"입니다(expresses는 "no").
 
 N일선은 N일 이동평균선의 줄임말입니다. '20일선 이탈 시 청산'은 종가가 20일 이동평균선을
@@ -263,6 +275,12 @@ def render_condition(cond: Any, role: str) -> str:
     if factor == MARKET_CAP_FACTOR:
         bound = "이하" if op in ("<", "<=") else "이상"
         return f"{side} 대상 — 시가총액(회사 규모)이 기준값 {bound}인 종목만"
+    if is_valueless_fundamental(cond):
+        from strategy_conversation.registry.indicator_registry import REGISTRY
+
+        bound = "이하" if op in ("<", "<=") else "이상"
+        spec = REGISTRY.get(factor)
+        return f"{side} 대상 — {spec.display_name if spec else '재무 지표'}이(가) 기준값 {bound}인 종목만"
     if is_generic_signal(factor):
         return f"{side} — {_signal_phrase(factor, cond)}"
     line = "지수이동평균선(EMA)" if factor == "technical.ema" else "이동평균선"
@@ -299,7 +317,8 @@ def conditions_to_check(
             # 그 밖의 기술 신호는 생성 턴만 — 형태 견본 흉내는 1차 해석의 사고이고, 수정 턴의 추가 조건은
             # 패치 환각 게이트가 맡는다.
             checked = (factor in CHECKED_FACTORS or (only is None and is_generic_signal(factor))
-                       or (factor == MARKET_CAP_FACTOR and cond.value is None))
+                       or (factor == MARKET_CAP_FACTOR and cond.value is None)
+                       or (only is None and is_valueless_fundamental(cond)))
             if checked and cond.source_text and not skip(cond):
                 targets.append((cond, role))
     return targets
@@ -618,7 +637,7 @@ def quote_does_not_express(verdicts: Optional[QuoteVerdicts], cond: Any) -> bool
     return (verdict is not None and verdict.expresses == "no"
             and verdict.describes in ("other", "ranking")
             and (_canonical_factor(cond.factor) in (*MA_FACTORS, MARKET_CAP_FACTOR, BUY_AT_START_FACTOR)
-                 or is_generic_signal(cond.factor)))
+                 or is_generic_signal(cond.factor) or is_valueless_fundamental(cond)))
 
 
 def quote_duplicates_confirmed(verdicts: Optional[QuoteVerdicts], cond: Any, siblings: List[Any]) -> bool:

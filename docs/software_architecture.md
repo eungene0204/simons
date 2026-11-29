@@ -13,6 +13,7 @@
 ### 2026-10-26 수익률 랭킹의 하한 대조
 
 - Primary 생성은 랭킹 중복 정리(`_dedupe_relative_return_against_ranking`) 뒤, 위쪽 순위 기간 수익률 랭킹이 있고 `portfolio.absolute_momentum_threshold_percent`가 비어 있을 때만 `interpreter/return_floor_check.py`의 짧은 LLM 판정을 부른다. LLM은 `stated|none|unclear`와 하한 숫자 표기(`value_text`)를 옮겨 적고, 코드는 그 표기가 입력에 실재하고 숫자+% 꼴인지만 확인해 칸을 채운다. 실패·애매함은 칸을 그대로 둔다(fail-open). 메인 프롬프트는 바꾸지 않았다.
+- Primary 생성은 지어낸 조건 제거(`_drop_fabricated_conditions`) 뒤·검증 전에, 순위 항목이 2개 이상이고 그중 재무 지표 항목이 있을 때만 `interpreter/ranking_check.py`를 부른다(2026-11-29). 순위 항목은 근거 인용이 비어 조건 인용 대조가 볼 수 없으므로, LLM이 요청 문장 전체를 보고 항목마다 `yes|no|unclear`를 답한다. 두 번 연속 no인 항목만 빼고 안내하며, 실패·애매함·불일치는 남기고 순위 항목을 전부 빼지는 않는다. 같은 날 조건 인용 대조(`quote_check`) 대상에도 값 없는 재무 조건(시총·거래대금 제외, 생성 턴만)을 더했다.
 - 같은 정리 단계는 걷어낸 조건의 인용이 입력에 그대로 있을 때만 "랭킹으로 반영" 안내를 낸다. LLM이 원문에 없는 말을 덧붙인 인용("30% 이상 오른 (시장 대비)")을 사용자 말처럼 되돌려 주지 않는다.
 - 전략 그래프의 순위 선정 칸은 수익률 랭킹에 하한이 있으면 "최소 수익률 N% 초과" 줄을 보인다(엔진은 `momentum > N%`만 후보로 남긴다, `backtest_engine.py` 절대 모멘텀).
 
