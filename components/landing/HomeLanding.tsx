@@ -5,7 +5,7 @@ import { StepVideo } from "./StepVideo";
 import { ExampleFlow } from "./ExampleFlow";
 import { LandingIcon, type LandingIconName } from "./LandingIcon";
 import { PLANS, PLAN_ORDER, type Plan } from "@/lib/plans";
-import { SITE_SUMMARY_KO } from "@/lib/seo/site";
+import { HOME_FAQ_KO } from "@/lib/seo/site";
 
 // 비로그인 방문자가 `/`에서 처음 만나는 소개 페이지(한국어 전용 서버 컴포넌트).
 // 도구(전략연구소)는 `/analytics`, 로그인 사용자와 `/?prompt=` 딥링크는 `/`가 도구를 그대로 연다(app/page.tsx).
@@ -46,28 +46,7 @@ const AUDIENCES: readonly { icon: LandingIconName; title: string; body: string }
   },
 ] as const;
 
-const FAQ = [
-  {
-    q: "널스탁은 무엇인가요?",
-    a: SITE_SUMMARY_KO,
-  },
-  {
-    q: "투자 자문이나 종목 추천을 해주는 서비스인가요?",
-    a: "아닙니다. 전략은 사용자가 직접 만들고, 시스템은 계산과 백테스트, 과거 데이터 표시만 합니다. 종목·전략 추천이나 매수·매도 시점 제안은 제공하지 않습니다.",
-  },
-  {
-    q: "백테스트 결과가 좋으면 앞으로도 그렇게 되나요?",
-    a: "그렇지 않습니다. 모든 결과는 과거 데이터 기반 시뮬레이션이며 미래 수익을 보장하지 않습니다. 그래서 워크포워드와 몬테카를로 같은 검증 도구를 함께 제공합니다.",
-  },
-  {
-    q: "모의투자에서 실제 돈이 오가나요?",
-    a: "아닙니다. 가상계좌의 투자금은 시뮬레이션용 가상 금액이며 실제 거래나 입출금은 없습니다.",
-  },
-  {
-    q: "투자 지식이 많지 않아도 쓸 수 있나요?",
-    a: "투자 아이디어를 자유롭게 입력하면 전략 조건으로 정리하고, 필요한 정보는 추가로 질문합니다. 전략 예시를 제공하니 예시를 이용하시면 됩니다.",
-  },
-] as const;
+
 
 function formatWon(value: number): string {
   return `₩${value.toLocaleString("ko-KR")}`;
@@ -197,7 +176,7 @@ export function HomeLanding() {
         <div className="mx-auto max-w-3xl">
           <h2 className={`${SECTION_TITLE} text-center`}>자주 묻는 질문</h2>
           <div className="mt-8">
-            {FAQ.map((item) => (
+            {HOME_FAQ_KO.map((item) => (
               <details key={item.q} className="group py-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-black text-white [&::-webkit-details-marker]:hidden">
                   {item.q}

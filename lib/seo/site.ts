@@ -34,6 +34,27 @@ export const SITE_DESCRIPTION: Record<Language, string> = {
 /** 서비스 소개 한 문장 — 사이트 안팎(랜딩 FAQ·가이드·소개 페이지·외부 등록처)에서 이 문장 하나만 쓴다. */
 export const SITE_SUMMARY_KO = `널스탁은 ${SITE_DESCRIPTION.ko}`;
 
+/** 홈 랜딩의 '자주 묻는 질문' — 화면(HomeLanding)과 FAQPage JSON-LD가 같은 문자열을 쓴다. */
+export const HOME_FAQ_KO = [
+  { q: "널스탁은 무엇인가요?", a: SITE_SUMMARY_KO },
+  {
+    q: "투자 자문이나 종목 추천을 해주는 서비스인가요?",
+    a: "아닙니다. 전략은 사용자가 직접 만들고, 시스템은 계산과 백테스트, 과거 데이터 표시만 합니다. 종목·전략 추천이나 매수·매도 시점 제안은 제공하지 않습니다.",
+  },
+  {
+    q: "백테스트 결과가 좋으면 앞으로도 그렇게 되나요?",
+    a: "그렇지 않습니다. 모든 결과는 과거 데이터 기반 시뮬레이션이며 미래 수익을 보장하지 않습니다. 그래서 워크포워드와 몬테카를로 같은 검증 도구를 함께 제공합니다.",
+  },
+  {
+    q: "모의투자에서 실제 돈이 오가나요?",
+    a: "아닙니다. 가상계좌의 투자금은 시뮬레이션용 가상 금액이며 실제 거래나 입출금은 없습니다.",
+  },
+  {
+    q: "투자 지식이 많지 않아도 쓸 수 있나요?",
+    a: "투자 아이디어를 자유롭게 입력하면 전략 조건으로 정리하고, 필요한 정보는 추가로 질문합니다. 전략 예시를 제공하니 예시를 이용하시면 됩니다.",
+  },
+] as const;
+
 export const SITE_KEYWORDS: Record<Language, string[]> = {
   ko: [
     "퀀트",
@@ -134,7 +155,12 @@ const FEATURE_LIST: Record<Language, string[]> = {
  * 홈 구조화 데이터(JSON-LD) — Organization·WebSite·WebApplication 그래프.
  * 설명 문구는 SITE_DESCRIPTION과 같다(연구·시뮬레이션 플랫폼 — 추천·전망 표현 없음).
  */
-export function buildHomeJsonLd(language: Language, base: string = siteUrl()): Record<string, unknown> {
+export function buildHomeJsonLd(
+  language: Language,
+  base: string = siteUrl(),
+  // FAQ가 화면에 실제로 보이는 랜딩에서만 true — 가시 텍스트와 다른 구조화 데이터 금지.
+  options: { withFaq?: boolean } = {},
+): Record<string, unknown> {
   const homeUrl = language === "en" ? `${base}/us` : base;
   const organizationId = `${base}/#organization`;
   return {
@@ -173,6 +199,20 @@ export function buildHomeJsonLd(language: Language, base: string = siteUrl()): R
         },
         publisher: { "@id": organizationId },
       },
+      ...(options.withFaq
+        ? [
+            {
+              "@type": "FAQPage",
+              "@id": `${homeUrl}/#faq`,
+              inLanguage: "ko-KR",
+              mainEntity: HOME_FAQ_KO.map((item) => ({
+                "@type": "Question",
+                name: item.q,
+                acceptedAnswer: { "@type": "Answer", text: item.a },
+              })),
+            },
+          ]
+        : []),
     ],
   };
 }

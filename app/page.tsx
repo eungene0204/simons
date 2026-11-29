@@ -96,10 +96,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   const signedIn = (await getSessionUserId()) != null;
 
+  const showsLanding = !opensStrategyLab(searchParams, signedIn, language);
+
   return (
     <>
-      <HomeStructuredData language={language} />
-      {opensStrategyLab(searchParams, signedIn, language) ? <StrategyLabPage /> : <HomeLanding />}
+      <HomeStructuredData language={language} withFaq={showsLanding} />
+      {showsLanding ? <HomeLanding /> : <StrategyLabPage />}
     </>
   );
 }

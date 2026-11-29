@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildHomeJsonLd,
   buildOpenGraph,
+  HOME_FAQ_KO,
   robotsDisallowPaths,
   serializeJsonLd,
   SITE_DESCRIPTION,
@@ -80,6 +81,26 @@ describe("siteVerification", () => {
     expect(siteVerification({ NAVER_SITE_VERIFICATION: "n-1" })).toEqual({
       other: { "naver-site-verification": "n-1" },
     });
+  });
+});
+
+describe("buildHomeJsonLd FAQ", () => {
+  const types = (withFaq: boolean) =>
+    (buildHomeJsonLd("ko", "https://www.nullstock.im", { withFaq })["@graph"] as Array<Record<string, unknown>>).map(
+      (node) => node["@type"],
+    );
+
+  it("adds FAQPage only when the FAQ is visible on the page", () => {
+    expect(types(false)).not.toContain("FAQPage");
+    expect(types(true)).toContain("FAQPage");
+  });
+
+  it("carries exactly the visible FAQ strings", () => {
+    const graph = buildHomeJsonLd("ko", "https://www.nullstock.im", { withFaq: true })["@graph"] as Array<
+      Record<string, unknown>
+    >;
+    const faq = graph.find((node) => node["@type"] === "FAQPage") as { mainEntity: Array<Record<string, any>> };
+    expect(faq.mainEntity.map((q) => [q.name, q.acceptedAnswer.text])).toEqual(HOME_FAQ_KO.map((i) => [i.q, i.a]));
   });
 });
 

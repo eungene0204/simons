@@ -16,6 +16,7 @@ describe("llms.txt", () => {
     expect(text).toMatch(/보장되지 않/);
     expect(text).toContain("투자 추천 서비스가 아닙니다");
     expect(text).toContain(`(${BASE}/methodology)`);
+    expect(text).toContain(`(${BASE}/llms-full.txt)`);
     expect(text).not.toContain("## 퀀트 연구노트");
   });
 

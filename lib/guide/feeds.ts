@@ -25,6 +25,8 @@ export function buildLlmsTxt(
     "",
     "널스탁은 투자 자문·투자 추천 서비스가 아닙니다.",
     "",
+    `전체 본문을 한 파일로 읽으려면 [llms-full.txt](${base}/llms-full.txt)를 참고하세요.`,
+    "",
     GUIDE_DISCLAIMER,
     "",
     `## ${GUIDE_TITLE}`,

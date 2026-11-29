@@ -143,3 +143,20 @@ export function agentMarkdownFor(pathname: string, base: string, notes: GuideArt
   }
   return null;
 }
+
+/**
+ * llms-full.txt — 가이드·방법론·연구노트 전문을 한 파일로 잇는다. 각 글은 화면과 같은 정본에서 만든
+ * 글별 마크다운(`articleMarkdown`)을 그대로 쓰므로 면책 고지·수치가 화면과 같다.
+ */
+export function buildLlmsFullTxt(base: string, notes: GuideArticle[]): string {
+  const collection = buildNotesCollection(notes);
+  const parts = [
+    [`# 널스탁 전문 (llms-full.txt)`, "", `> 요약 목록은 ${absolute(base, "/llms.txt")} 에 있습니다.`, ""].join("\n"),
+    ...GUIDE_ARTICLES.map((article) =>
+      articleMarkdown(article, GUIDE_COLLECTION, guideArticlePath(article.slug), base),
+    ),
+    articleMarkdown(METHODOLOGY_ARTICLE, METHODOLOGY_COLLECTION, METHODOLOGY_PATH, base),
+    ...notes.map((note) => articleMarkdown(note, collection, notePath(note.slug), base)),
+  ];
+  return parts.join("\n---\n\n");
+}

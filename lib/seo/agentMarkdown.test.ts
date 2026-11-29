@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { middleware } from "@/middleware";
-import { agentMarkdownFor } from "@/lib/seo/agentMarkdown";
+import { agentMarkdownFor, buildLlmsFullTxt } from "@/lib/seo/agentMarkdown";
 import { isAgentMarkdownPath, prefersMarkdown } from "@/lib/seo/markdownNegotiation";
 import { GUIDE_ARTICLES, GUIDE_DISCLAIMER } from "@/lib/guide/articles";
 import { METHODOLOGY_ARTICLE } from "@/lib/methodology/methodology";
@@ -101,5 +101,19 @@ describe("홈 HTML 무게", () => {
   it("예시 흐름은 클라이언트 컴포넌트다(RSC 페이로드에 카드를 다시 싣지 않는다)", () => {
     const source = readFileSync("components/landing/ExampleFlow.tsx", "utf8");
     expect(source.startsWith('"use client";')).toBe(true);
+  });
+});
+
+describe("buildLlmsFullTxt", () => {
+  const text = buildLlmsFullTxt(BASE, SEED_NOTES);
+
+  it("가이드·방법론·연구노트 전문을 한 파일에 담는다", () => {
+    for (const article of GUIDE_ARTICLES) expect(text).toContain(`# ${article.title}`);
+    expect(text).toContain(`# ${METHODOLOGY_ARTICLE.title}`);
+    for (const note of SEED_NOTES) expect(text).toContain(`# ${note.title}`);
+  });
+
+  it("글마다 면책 고지가 붙는다(규제 안전)", () => {
+    expect(text.split(GUIDE_DISCLAIMER).length - 1).toBeGreaterThanOrEqual(GUIDE_ARTICLES.length);
   });
 });
