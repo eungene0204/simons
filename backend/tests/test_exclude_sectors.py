@@ -1,7 +1,7 @@
 """업종 제외 필터(exclude_sectors, 엔진 v16.24) 배선 회귀.
 
 배경(2026-09-23): 국내 퀀트 플랫폼이 기본 필터로 두는 '금융주 제외'·'지주사 제외'를 엔진이
-받을 자리가 없었다(sector는 포함 필터뿐). 묶음 통칭 '금융'은 은행·증권·보험·금융지주 넷이다.
+받을 자리가 없었다(sector는 포함 필터뿐). 묶음 통칭 '금융'은 은행·증권·보험·금융지주·기타 금융이다(기타 금융은 2026-11-29 증권에서 분리).
 
 고정하는 것: ① 묶음 통칭 펴기(SECTOR_GROUP_ALIASES) ② 심볼 제외(미상 종목은 남긴다)
 ③ 해석 레인(스키마·검증·컴파일·디컴파일·정본 DSL·엔진 요청·해시) ④ 미해석 표현은 미지원 안내.
@@ -19,7 +19,7 @@ from strategy_conversation.compiler.strategy_decompiler import decompile_strateg
 from strategy_conversation.interpreter.models import StrategyIntent
 from strategy_conversation.validation.pipeline import run_validation
 
-_FIN = ("은행", "증권", "보험", "금융지주")
+_FIN = ("은행", "증권", "보험", "금융지주", "기타 금융")
 
 
 def _intent(universe: dict, **overrides):
@@ -42,7 +42,7 @@ def _intent(universe: dict, **overrides):
 # ── ① 묶음 통칭 ────────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("term", ["금융", "금융주", "금융업", "금융 섹터"])
-def test_financial_group_alias_expands_to_four_sectors(term):
+def test_financial_group_alias_expands_to_financial_sectors(term):
     assert expand_legacy_sector(term) == _FIN
 
 

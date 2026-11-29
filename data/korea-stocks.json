@@ -107,7 +107,7 @@
     "symbol": "415640",
     "name": "KB발해인프라",
     "market": "KOSPI",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "KB Balhae Infra"
   },
@@ -467,7 +467,7 @@
     "symbol": "377300",
     "name": "카카오페이",
     "market": "KOSPI",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "금융 지원 서비스업",
     "name_en": "kakaopay"
   },
@@ -1259,7 +1259,7 @@
     "symbol": "123890",
     "name": "한국자산신탁",
     "market": "KOSPI",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "KAIT"
   },
@@ -1267,7 +1267,7 @@
     "symbol": "034830",
     "name": "한국토지신탁",
     "market": "KOSPI",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "KOREIT"
   },
@@ -2409,7 +2409,7 @@
     "symbol": "029780",
     "name": "삼성카드",
     "market": "KOSPI",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "SAMSUNG CARD"
   },
@@ -2433,7 +2433,7 @@
     "symbol": "094800",
     "name": "맵스리얼티",
     "market": "KOSPI",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업"
   },
   {
@@ -2576,7 +2576,7 @@
     "symbol": "088980",
     "name": "맥쿼리인프라",
     "market": "KOSPI",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "MKIF"
   },
@@ -3336,7 +3336,7 @@
     "symbol": "026890",
     "name": "스틱인베스트먼트",
     "market": "KOSPI",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "STIC Investments"
   },
@@ -6686,7 +6686,7 @@
     "symbol": "0165X0",
     "name": "메리츠제2호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Meritz No.2 SPAC"
   },
@@ -6710,7 +6710,7 @@
     "symbol": "0134X0",
     "name": "대신밸런스제20호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "DaishinBalanceNo.20 SPAC"
   },
@@ -6750,7 +6750,7 @@
     "symbol": "0129K0",
     "name": "신한제18호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Shinhan 18th SPAC"
   },
@@ -6766,7 +6766,7 @@
     "symbol": "0131D0",
     "name": "키움히어로제2호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Kiwoom Hero No.2 SPAC"
   },
@@ -6782,7 +6782,7 @@
     "symbol": "0132G0",
     "name": "교보20호스팩",
     "market": "KOSDAQ",
-    "sector": "지주회사",
+    "sector": "",
     "industry": "기타 금융업",
     "name_en": "Kyobo 20 SPAC"
   },
@@ -6798,7 +6798,7 @@
     "symbol": "0130D0",
     "name": "신한제17호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Shinhan 17th SPAC"
   },
@@ -6814,7 +6814,7 @@
     "symbol": "0130H0",
     "name": "엔에이치스팩33호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "NH SPAC 33"
   },
@@ -6878,7 +6878,7 @@
     "symbol": "0115H0",
     "name": "삼성스팩13호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "SAMSUNG SPAC 13"
   },
@@ -6926,7 +6926,7 @@
     "symbol": "0097F0",
     "name": "미래에셋비전스팩10호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Mirae Asset Vision SPAC 10"
   },
@@ -6934,7 +6934,7 @@
     "symbol": "0099W0",
     "name": "미래에셋비전스팩11호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Mirae Asset Vision SPAC 11"
   },
@@ -6950,7 +6950,7 @@
     "symbol": "0101C0",
     "name": "하나36호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Hana Thirty-six SPAC"
   },
@@ -6958,7 +6958,7 @@
     "symbol": "0099X0",
     "name": "IBKS제25호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "IBKS No.25 SPAC"
   },
@@ -6990,7 +6990,7 @@
     "symbol": "0088D0",
     "name": "메리츠제1호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Meritz No.1 SPAC"
   },
@@ -6998,7 +6998,7 @@
     "symbol": "0098T0",
     "name": "교보19호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Kyobo 19 SPAC"
   },
@@ -7014,7 +7014,7 @@
     "symbol": "466690",
     "name": "키움히어로제1호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Kiwoom Hero No.1 SPAC"
   },
@@ -7022,7 +7022,7 @@
     "symbol": "0105P0",
     "name": "유진스팩12호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Eugene SPAC XII"
   },
@@ -7054,7 +7054,7 @@
     "symbol": "0054V0",
     "name": "엔에이치스팩32호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "NH SPAC 32"
   },
@@ -7070,7 +7070,7 @@
     "symbol": "0096D0",
     "name": "미래에셋비전스팩9호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Mirae Asset Vision SPAC 9"
   },
@@ -7078,7 +7078,7 @@
     "symbol": "0096B0",
     "name": "삼성스팩12호",
     "market": "KOSDAQ",
-    "sector": "지주회사",
+    "sector": "",
     "industry": "기타 금융업",
     "name_en": "SAMSUNG SPAC XII"
   },
@@ -7086,7 +7086,7 @@
     "symbol": "0093G0",
     "name": "미래에셋비전스팩8호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Mirae Asset Vision SPAC 8"
   },
@@ -7102,7 +7102,7 @@
     "symbol": "0091W0",
     "name": "신영스팩11호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "SHT-11 SPAC"
   },
@@ -7110,7 +7110,7 @@
     "symbol": "0068Y0",
     "name": "비엔케이제3호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "BNK SPAC 3"
   },
@@ -7198,7 +7198,7 @@
     "symbol": "0072Z0",
     "name": "KB제33호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "KB No.33 SPAC"
   },
@@ -7206,7 +7206,7 @@
     "symbol": "0071M0",
     "name": "삼성스팩11호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "SAMSUNG SPAC XI"
   },
@@ -7246,7 +7246,7 @@
     "symbol": "0044K0",
     "name": "삼성스팩10호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "SAMSUNG SPAC X"
   },
@@ -7286,7 +7286,7 @@
     "symbol": "0041B0",
     "name": "교보18호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Kyobo 18 SPAC"
   },
@@ -7310,7 +7310,7 @@
     "symbol": "0041L0",
     "name": "하나35호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Hana 35 SPAC"
   },
@@ -7350,7 +7350,7 @@
     "symbol": "0004Y0",
     "name": "디비금융제14호스팩",
     "market": "KOSDAQ",
-    "sector": "지주회사",
+    "sector": "",
     "industry": "기타 금융업",
     "name_en": "DB Finance No.14 SPAC"
   },
@@ -7358,7 +7358,7 @@
     "symbol": "0041J0",
     "name": "엘에스스팩1호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "LS SPAC No. 1"
   },
@@ -7390,7 +7390,7 @@
     "symbol": "0037T0",
     "name": "KB제32호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "KB No.32 SPAC"
   },
@@ -7446,7 +7446,7 @@
     "symbol": "496070",
     "name": "신한제16호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Shinhan 16th SPAC"
   },
@@ -7598,7 +7598,7 @@
     "symbol": "498390",
     "name": "한화플러스제5호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "HANWHA PLUS NO 5 SPAC"
   },
@@ -7750,7 +7750,7 @@
     "symbol": "493790",
     "name": "유안타제17호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Yuanta SPAC 17"
   },
@@ -7790,7 +7790,7 @@
     "symbol": "487360",
     "name": "신한제14호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Shinhan 14th SPAC"
   },
@@ -7806,7 +7806,7 @@
     "symbol": "487720",
     "name": "키움제10호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Kiwoom No.10 SPAC"
   },
@@ -7854,7 +7854,7 @@
     "symbol": "492220",
     "name": "KB제31호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "KB No.31 SPAC"
   },
@@ -7862,7 +7862,7 @@
     "symbol": "489480",
     "name": "키움제11호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Kiwoom No.11 SPAC"
   },
@@ -7870,7 +7870,7 @@
     "symbol": "489730",
     "name": "디비금융제13호스팩",
     "market": "KOSDAQ",
-    "sector": "지주회사",
+    "sector": "",
     "industry": "기타 금융업",
     "name_en": "DB Finance No.13 SPAC"
   },
@@ -7878,7 +7878,7 @@
     "symbol": "489210",
     "name": "교보17호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Kyobo 17 SPAC"
   },
@@ -7886,7 +7886,7 @@
     "symbol": "482690",
     "name": "대신밸런스제19호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "DaishinBalanceNo.19 SPAC"
   },
@@ -7926,7 +7926,7 @@
     "symbol": "484130",
     "name": "하나34호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Hana Thirty-four SPAC"
   },
@@ -7950,7 +7950,7 @@
     "symbol": "487830",
     "name": "신한제15호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Shinhan 15th SPAC"
   },
@@ -8030,7 +8030,7 @@
     "symbol": "488060",
     "name": "유진스팩11호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Eugene SPAC XI"
   },
@@ -8126,7 +8126,7 @@
     "symbol": "486630",
     "name": "KB제30호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "KB No.30 SPAC"
   },
@@ -8142,7 +8142,7 @@
     "symbol": "482680",
     "name": "미래에셋비전스팩7호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Mirae Asset Vision SPAC 7"
   },
@@ -8214,7 +8214,7 @@
     "symbol": "482520",
     "name": "교보16호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Kyobo 16 SPAC"
   },
@@ -8246,7 +8246,7 @@
     "symbol": "481890",
     "name": "엔에이치스팩31호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "NH SPAC 31"
   },
@@ -8254,7 +8254,7 @@
     "symbol": "473950",
     "name": "SK증권제13호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "SK Securities No.13 SPAC"
   },
@@ -8270,7 +8270,7 @@
     "symbol": "478110",
     "name": "이베스트스팩6호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Ebest No 6 SPAC"
   },
@@ -8310,7 +8310,7 @@
     "symbol": "479880",
     "name": "한국제15호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Korea No.15 SPAC"
   },
@@ -8326,7 +8326,7 @@
     "symbol": "478440",
     "name": "미래에셋비전스팩6호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Mirae Asset Vision SPAC 6"
   },
@@ -8334,7 +8334,7 @@
     "symbol": "477340",
     "name": "에이치엠씨제7호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "HMCIB No.7SPAC"
   },
@@ -8350,7 +8350,7 @@
     "symbol": "478390",
     "name": "KB제29호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "KB No.29 SPAC"
   },
@@ -8358,7 +8358,7 @@
     "symbol": "477470",
     "name": "미래에셋비전스팩5호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Mirae Asset Vision SPAC 5"
   },
@@ -8374,7 +8374,7 @@
     "symbol": "477760",
     "name": "디비금융스팩12호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "기타 금융업",
     "name_en": "DB Finance No.12 SPAC"
   },
@@ -8406,7 +8406,7 @@
     "symbol": "477380",
     "name": "미래에셋비전스팩4호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "MAV SPAC4"
   },
@@ -8430,7 +8430,7 @@
     "symbol": "473000",
     "name": "SK증권제12호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "SK Securities No.12 SPAC"
   },
@@ -8470,7 +8470,7 @@
     "symbol": "474490",
     "name": "유안타제16호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Yuanta SPAC 16"
   },
@@ -8494,7 +8494,7 @@
     "symbol": "475250",
     "name": "하나33호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Hana 33 SPAC"
   },
@@ -8502,7 +8502,7 @@
     "symbol": "474930",
     "name": "신한제13호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Shinhan 13th SPAC"
   },
@@ -8510,7 +8510,7 @@
     "symbol": "474660",
     "name": "신한제12호기업인수목적",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Shinhan 12th SPAC"
   },
@@ -8526,7 +8526,7 @@
     "symbol": "475240",
     "name": "하나32호기업인수목적",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Hana 32 SPAC"
   },
@@ -8574,7 +8574,7 @@
     "symbol": "469900",
     "name": "하나31호기업인수목적",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Hana 31 SPAC"
   },
@@ -8582,7 +8582,7 @@
     "symbol": "472230",
     "name": "에스케이증권제11호기업인수목적",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "SK Securities No.11 SPAC"
   },
@@ -8590,7 +8590,7 @@
     "symbol": "473050",
     "name": "유안타제15호기업인수목적",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Yuanta SPAC 15"
   },
@@ -8598,7 +8598,7 @@
     "symbol": "468760",
     "name": "유진스팩10호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Eugene SPAC X"
   },
@@ -8654,7 +8654,7 @@
     "symbol": "472220",
     "name": "신영스팩10호",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "SHT-10 SPAC"
   },
@@ -8670,7 +8670,7 @@
     "symbol": "469480",
     "name": "IBKS제24호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "IBKS No.24 SPAC"
   },
@@ -8710,7 +8710,7 @@
     "symbol": "440290",
     "name": "HB인베스트먼트",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "HB Investment"
   },
@@ -8726,7 +8726,7 @@
     "symbol": "471050",
     "name": "대신밸런스제17호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "DaishinBalanceNo.17 SPAC"
   },
@@ -8750,14 +8750,14 @@
     "symbol": "467930",
     "name": "IBKS제23호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업"
   },
   {
     "symbol": "469880",
     "name": "하나30호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업"
   },
   {
@@ -8796,7 +8796,7 @@
     "symbol": "465320",
     "name": "교보15호스팩",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "",
     "industry": "금융 지원 서비스업",
     "name_en": "Kyobo 15 SPAC"
   },
@@ -9364,7 +9364,7 @@
     "symbol": "309960",
     "name": "LB인베스트먼트",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "LB Investment"
   },
@@ -11771,7 +11771,7 @@
     "symbol": "234340",
     "name": "헥토파이낸셜",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "금융 지원 서비스업",
     "name_en": "Hecto Financial"
   },
@@ -11915,7 +11915,7 @@
     "symbol": "100790",
     "name": "미래에셋벤처투자",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "Mirae Asset Venture"
   },
@@ -12178,7 +12178,7 @@
     "symbol": "027360",
     "name": "아주IB투자",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "AJU IB INVESTMENT"
   },
@@ -12433,7 +12433,7 @@
     "symbol": "289080",
     "name": "SV인베스트먼트",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "SV INVESTMENT"
   },
@@ -12513,7 +12513,7 @@
     "symbol": "277070",
     "name": "린드먼아시아",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "Lindeman Asia"
   },
@@ -13113,7 +13113,7 @@
     "symbol": "241520",
     "name": "DSC인베스트먼트",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "DSC Investment"
   },
@@ -13121,7 +13121,7 @@
     "symbol": "246690",
     "name": "TS인베스트먼트",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "TSInvestment"
   },
@@ -14400,7 +14400,7 @@
     "symbol": "204620",
     "name": "글로벌텍스프리",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "금융 지원 서비스업",
     "name_en": "Global Tax Free"
   },
@@ -18557,7 +18557,7 @@
     "symbol": "060250",
     "name": "NHN KCP",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "금융 지원 서비스업",
     "name_en": "NHN KCP"
   },
@@ -19563,7 +19563,7 @@
     "symbol": "041190",
     "name": "우리기술투자",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "WTIC"
   },
@@ -20003,7 +20003,7 @@
     "symbol": "027830",
     "name": "대성창투",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "Daesung PE"
   },
@@ -20466,7 +20466,7 @@
     "symbol": "021880",
     "name": "메이슨캐피탈",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "MASON CAPITAL"
   },
@@ -20818,7 +20818,7 @@
     "symbol": "023760",
     "name": "한국캐피탈",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "HKCapital"
   },
@@ -21034,7 +21034,7 @@
     "symbol": "016600",
     "name": "큐캐피탈",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "기타 금융업",
     "name_en": "QCP"
   },
@@ -21154,7 +21154,7 @@
     "symbol": "021080",
     "name": "에이티넘인베스트",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "Atinum Investment"
   },
@@ -21202,7 +21202,7 @@
     "symbol": "019550",
     "name": "SBI인베스트먼트",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "SBI Investment KOREA"
   },
@@ -21210,7 +21210,7 @@
     "symbol": "019570",
     "name": "GMI벤처",
     "market": "KOSDAQ",
-    "sector": "증권",
+    "sector": "기타 금융",
     "industry": "신탁업 및 집합투자업",
     "name_en": "GMIVenture"
   },

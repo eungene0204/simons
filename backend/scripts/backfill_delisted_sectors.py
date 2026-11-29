@@ -64,7 +64,7 @@ def main() -> None:
         if not industry:
             unmapped.append((s["symbol"], s["name"]))
             continue
-        sector = get_sector_from_krx_industry(s["symbol"], industry, s.get("name", ""))
+        sector = get_sector_from_krx_industry(s["symbol"], industry, s.get("name", "")) or ""  # 스팩=업종 없음
         s["industry"] = industry
         s["sector"] = sector
         dist[sector] += 1

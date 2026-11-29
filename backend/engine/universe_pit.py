@@ -375,7 +375,7 @@ def get_shares(symbols: list[str]) -> dict[str, float]:
 # 관계라(철강⊂금속, 기계≈장비, 디스플레이/'부품') 분할하지 않았다.
 CANONICAL_SECTORS: tuple[str, ...] = (
     "IT 하드웨어", "가구/인테리어", "건설", "교육", "금융지주", "기계/장비",
-    "기타 서비스", "기타 제조업", "디스플레이", "로봇", "목재", "미디어/엔터",
+    "기타 금융", "기타 서비스", "기타 제조업", "디스플레이", "로봇", "목재", "미디어/엔터",
     "바이오/제약", "반도체", "반도체 소재", "보험", "부동산", "사료", "소프트웨어",
     "레저",
     "수산", "수산가공", "시멘트", "식품", "에너지/원자력", "욕실", "우주항공/방산",
@@ -652,14 +652,15 @@ _LEGACY_BY_KEY = {_sector_key(k): v for k, v in LEGACY_COMBINED_SECTORS.items()}
 
 
 # 사용자 통칭이 정본 섹터 **여러 개**를 뜻하는 묶음(v16.24) — '금융주 제외'·'금융 업종만'의
-# '금융'은 은행·증권·보험·금융지주 넷이다(퀀트 플랫폼 관행의 '금융주' 필터). 정본명 하나로
+# '금융'은 은행·증권·보험·금융지주·기타 금융이다(퀀트 플랫폼 관행의 '금융주' 필터 — 기타 금융은
+# 2026-11-29 증권에서 분리한 창투·캐피탈·카드·신탁·결제라 묶음 뜻을 유지하려고 함께 둔다). 정본명 하나로
 # 좁힐 수 없어 동의어 표(단일 매핑)가 아니라 여기 둔다. 키는 _sector_key 형태.
 SECTOR_GROUP_ALIASES: dict[str, tuple[str, ...]] = {
-    "금융": ("은행", "증권", "보험", "금융지주"),
-    "금융주": ("은행", "증권", "보험", "금융지주"),
-    "금융업": ("은행", "증권", "보험", "금융지주"),
-    "금융회사": ("은행", "증권", "보험", "금융지주"),
-    "금융섹터": ("은행", "증권", "보험", "금융지주"),
+    "금융": ("은행", "증권", "보험", "금융지주", "기타 금융"),
+    "금융주": ("은행", "증권", "보험", "금융지주", "기타 금융"),
+    "금융업": ("은행", "증권", "보험", "금융지주", "기타 금융"),
+    "금융회사": ("은행", "증권", "보험", "금융지주", "기타 금융"),
+    "금융섹터": ("은행", "증권", "보험", "금융지주", "기타 금융"),
 }
 _GROUP_BY_KEY = {_sector_key(k): v for k, v in SECTOR_GROUP_ALIASES.items()}
 
@@ -812,9 +813,13 @@ def filter_by_sector(symbols: list[str], sector: str | list[str]) -> list[str]:
 def sector_unknown_delisted(symbols: list[str]) -> list[str]:
     """섹터 분류가 없어 어떤 섹터 필터에서도 빠지는 '상장폐지' 심볼들 — 엔진이 생존 편향
     경고를 낼 근거다. 현재 상장 종목의 분류 공백(신규 상장 등)은 생존 편향이 아니므로
-    여기 포함하지 않는다(korea-stocks.json 갱신 시 자연 치유)."""
+    여기 포함하지 않는다(korea-stocks.json 갱신 시 자연 치유). 스팩은 일부러 업종이 없으므로
+    (2026-11-29 사용자 결정 — 어느 업종에도 넣지 않는다) 미상으로 세지 않는다."""
+    from engine.sector_mapper import is_spac
+
     smap = _load_sector_map()
-    delisted = {s["symbol"] for s in _load_master() if s.get("delistingDate")}
+    delisted = {s["symbol"] for s in _load_master()
+                if s.get("delistingDate") and not is_spac(s["symbol"], s.get("name"))}
     return [s for s in symbols if s not in smap and s in delisted]
 
 

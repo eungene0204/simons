@@ -194,6 +194,9 @@ def synthetic_sector_sources(tmp_path, monkeypatch):
         # 현재 상장 + 업종 미상(신규 상장 등) — 필터에선 빠지지만 생존 편향 경고 대상은 아니다.
         {"symbol": "FFFFFF", "market": "KOSPI", "delistingDate": None, "sector": None,
          "shares": 300, "dataStart": "2024-01-01", "dataEnd": "2026-06-01", "hasOhlcv": True},
+        # 상폐 스팩 — 일부러 업종이 없다(2026-11-29 사용자 결정). 미상 경고 대상이 아니다.
+        {"symbol": "GGGGGG", "name": "대우스팩2호", "market": "KOSDAQ", "delistingDate": "2017-01-05",
+         "sector": None, "shares": 300, "dataStart": "2015-01-01", "dataEnd": "2017-01-04", "hasOhlcv": True},
         # 111110(보통주)의 우선주 111117 — korea-stocks(보통주만)에 없어도 모주 섹터를 물려받는다.
         {"symbol": "111117", "market": "KOSPI", "delistingDate": None, "sector": None,
          "shares": 100, "dataStart": "2015-01-01", "dataEnd": "2026-06-01", "hasOhlcv": True},
@@ -234,6 +237,12 @@ def test_sector_unknown_delisted_reports_only_unclassified_delisted(synthetic_se
     # 상폐+미상(EEEEEE)만 경고 대상 — 현재 상장 미상(FFFFFF)은 생존 편향이 아니다.
     assert u.sector_unknown_delisted(["AAAAAA", "BBBBBB", "EEEEEE", "FFFFFF"]) == ["EEEEEE"]
     assert u.sector_unknown_delisted(["AAAAAA", "BBBBBB", "FFFFFF"]) == []
+
+
+def test_delisted_spac_is_not_reported_as_unknown_sector(synthetic_sector_sources):
+    # 스팩은 어느 업종에도 넣지 않으므로 섹터 필터에선 빠지되, 생존 편향 경고(업종 미상 상폐)로 세지 않는다.
+    assert u.filter_by_sector(["GGGGGG"], "증권") == []
+    assert u.sector_unknown_delisted(["EEEEEE", "GGGGGG"]) == ["EEEEEE"]
 
 
 def test_preferred_share_inherits_common_stock_sector(synthetic_sector_sources):

@@ -112,7 +112,7 @@
       "dataEnd": "2025-08-19",
       "hasOhlcv": true,
       "industry": "기타금융",
-      "sector": "증권"
+      "sector": "지주회사"
     },
     {
       "symbol": "000080",
@@ -464,7 +464,7 @@
       "dataEnd": "2017-09-27",
       "hasOhlcv": true,
       "industry": "기타금융",
-      "sector": "증권"
+      "sector": "지주회사"
     },
     {
       "symbol": "000360",
@@ -7839,7 +7839,7 @@
       "dataEnd": "2023-08-25",
       "hasOhlcv": true,
       "industry": "기타금융",
-      "sector": "증권"
+      "sector": "기타 금융"
     },
     {
       "symbol": "010060",
@@ -10853,7 +10853,7 @@
       "dataEnd": "2025-09-05",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": "기타 금융"
     },
     {
       "symbol": "019660",
@@ -11205,7 +11205,7 @@
       "dataEnd": "2017-07-20",
       "hasOhlcv": true,
       "industry": "기타금융",
-      "sector": "증권"
+      "sector": "기타 금융"
     },
     {
       "symbol": "0220W0",
@@ -11391,7 +11391,7 @@
       "dataEnd": "2025-07-11",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": "기타 금융"
     },
     {
       "symbol": "023530",
@@ -11647,7 +11647,7 @@
       "dataEnd": "2018-07-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": "지주회사"
     },
     {
       "symbol": "024720",
@@ -13609,7 +13609,7 @@
       "dataEnd": "2021-08-26",
       "hasOhlcv": true,
       "industry": "기타금융",
-      "sector": "증권"
+      "sector": "기타 금융"
     },
     {
       "symbol": "033780",
@@ -14873,7 +14873,7 @@
       "dataEnd": "2021-08-20",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": "기타 금융"
     },
     {
       "symbol": "038290",
@@ -31415,7 +31415,7 @@
       "dataEnd": "2017-05-26",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "204610",
@@ -31475,7 +31475,7 @@
       "dataEnd": "2017-07-06",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "204760",
@@ -31491,7 +31491,7 @@
       "dataEnd": "2017-06-14",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "204840",
@@ -31635,7 +31635,7 @@
       "dataEnd": "2017-10-19",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "207720",
@@ -31651,7 +31651,7 @@
       "dataEnd": "2017-10-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "207760",
@@ -31681,7 +31681,7 @@
       "dataEnd": "2017-11-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "207940",
@@ -31811,7 +31811,7 @@
       "dataEnd": "2017-07-28",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "209640",
@@ -32296,7 +32296,7 @@
       "dataEnd": "2017-12-22",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "215600",
@@ -32326,7 +32326,7 @@
       "dataEnd": "2018-01-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "215790",
@@ -32514,7 +32514,7 @@
       "dataEnd": "2018-01-18",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "217820",
@@ -32572,7 +32572,7 @@
       "dataEnd": "2018-02-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "219130",
@@ -32630,7 +32630,7 @@
       "dataEnd": "2018-02-06",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "219750",
@@ -32660,7 +32660,7 @@
       "dataEnd": "2018-02-28",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "219960",
@@ -32676,7 +32676,7 @@
       "dataEnd": "2018-02-22",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "220100",
@@ -32750,7 +32750,7 @@
       "dataEnd": "2018-04-16",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "221610",
@@ -32810,7 +32810,7 @@
       "dataEnd": "2018-03-29",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "221980",
@@ -32898,7 +32898,7 @@
       "dataEnd": "2018-03-12",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "222420",
@@ -32972,7 +32972,7 @@
       "dataEnd": "2018-03-29",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "223250",
@@ -33102,7 +33102,7 @@
       "dataEnd": "2018-05-25",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "225530",
@@ -33294,7 +33294,7 @@
       "dataEnd": "2018-06-04",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "226950",
@@ -33496,7 +33496,7 @@
       "dataEnd": "2018-07-25",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "230980",
@@ -33542,7 +33542,7 @@
       "dataEnd": "2018-10-11",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "232330",
@@ -33558,7 +33558,7 @@
       "dataEnd": "2019-08-29",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "232680",
@@ -33701,7 +33701,7 @@
       "dataEnd": "2018-10-11",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "235980",
@@ -33913,7 +33913,7 @@
       "dataEnd": "2019-01-28",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "240550",
@@ -34643,7 +34643,7 @@
       "dataEnd": "2019-09-30",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "258610",
@@ -34827,7 +34827,7 @@
       "dataEnd": "2019-10-08",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "262840",
@@ -35041,7 +35041,7 @@
       "dataEnd": "2019-12-05",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "264450",
@@ -35127,7 +35127,7 @@
       "dataEnd": "2020-01-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "265520",
@@ -35185,7 +35185,7 @@
       "dataEnd": "2020-01-14",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "267250",
@@ -35415,7 +35415,7 @@
       "dataEnd": "2020-03-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "271830",
@@ -35641,7 +35641,7 @@
       "dataEnd": "2020-06-17",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "277070",
@@ -35685,7 +35685,7 @@
       "dataEnd": "2020-08-19",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "277810",
@@ -35772,7 +35772,7 @@
       "dataEnd": "2020-07-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "279570",
@@ -35830,7 +35830,7 @@
       "dataEnd": "2020-07-24",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "281740",
@@ -36400,7 +36400,7 @@
       "dataEnd": "2021-01-14",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "291230",
@@ -36794,7 +36794,7 @@
       "dataEnd": "2023-08-25",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": "기타 금융"
     },
     {
       "symbol": "299030",
@@ -37136,7 +37136,7 @@
       "dataEnd": "2021-07-12",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "307160",
@@ -37152,7 +37152,7 @@
       "dataEnd": "2021-07-07",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "307180",
@@ -37378,7 +37378,7 @@
       "dataEnd": "2021-09-17",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "310870",
@@ -37408,7 +37408,7 @@
       "dataEnd": "2021-07-30",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "311320",
@@ -37480,7 +37480,7 @@
       "dataEnd": "2021-12-06",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "313760",
@@ -37580,7 +37580,7 @@
       "dataEnd": "2021-11-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "317120",
@@ -37624,7 +37624,7 @@
       "dataEnd": "2021-12-06",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "317330",
@@ -38018,7 +38018,7 @@
       "dataEnd": "2022-02-16",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "323230",
@@ -38092,7 +38092,7 @@
       "dataEnd": "2022-02-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "323990",
@@ -38192,7 +38192,7 @@
       "dataEnd": "2022-04-01",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "330350",
@@ -38264,7 +38264,7 @@
       "dataEnd": "2022-05-06",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "331380",
@@ -38378,7 +38378,7 @@
       "dataEnd": "2022-09-23",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "333050",
@@ -38634,7 +38634,7 @@
       "dataEnd": "2022-10-17",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "337930",
@@ -38734,7 +38734,7 @@
       "dataEnd": "2022-07-27",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "340350",
@@ -38750,7 +38750,7 @@
       "dataEnd": "2022-10-17",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "340360",
@@ -38850,7 +38850,7 @@
       "dataEnd": "2022-12-22",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "342550",
@@ -38866,7 +38866,7 @@
       "dataEnd": "2022-12-28",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "342870",
@@ -38896,7 +38896,7 @@
       "dataEnd": "2023-02-28",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "344050",
@@ -38912,7 +38912,7 @@
       "dataEnd": "2023-02-16",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "344820",
@@ -38970,7 +38970,7 @@
       "dataEnd": "2022-10-28",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "347700",
@@ -39183,7 +39183,7 @@
       "dataEnd": "2022-12-23",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "350520",
@@ -39241,7 +39241,7 @@
       "dataEnd": "2023-02-20",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "351870",
@@ -39369,7 +39369,7 @@
       "dataEnd": "2023-09-21",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "353070",
@@ -39385,7 +39385,7 @@
       "dataEnd": "2023-03-09",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "353190",
@@ -39443,7 +39443,7 @@
       "dataEnd": "2023-05-16",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "353590",
@@ -40033,7 +40033,7 @@
       "dataEnd": "2023-09-15",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "367000",
@@ -40063,7 +40063,7 @@
       "dataEnd": "2023-07-14",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "367360",
@@ -40079,7 +40079,7 @@
       "dataEnd": "2023-11-23",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "367460",
@@ -40095,7 +40095,7 @@
       "dataEnd": "2022-12-07",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "367480",
@@ -40111,7 +40111,7 @@
       "dataEnd": "2023-09-07",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "368600",
@@ -40225,7 +40225,7 @@
       "dataEnd": "2024-02-16",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "372320",
@@ -40353,7 +40353,7 @@
       "dataEnd": "2023-12-12",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "375500",
@@ -40595,7 +40595,7 @@
       "dataEnd": "2024-01-24",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "377450",
@@ -40653,7 +40653,7 @@
       "dataEnd": "2023-12-26",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "377740",
@@ -40725,7 +40725,7 @@
       "dataEnd": "2024-01-22",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "380440",
@@ -40741,7 +40741,7 @@
       "dataEnd": "2023-12-28",
       "hasOhlcv": true,
       "industry": "기타금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "380540",
@@ -40982,7 +40982,7 @@
       "dataEnd": "2024-06-14",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "387310",
@@ -40998,7 +40998,7 @@
       "dataEnd": "2023-03-15",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "387570",
@@ -41070,7 +41070,7 @@
       "dataEnd": "2023-05-22",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "388610",
@@ -41129,7 +41129,7 @@
       "dataEnd": "2024-07-01",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "388870",
@@ -41271,7 +41271,7 @@
       "dataEnd": "2024-05-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "391710",
@@ -41315,7 +41315,7 @@
       "dataEnd": "2024-04-29",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "393890",
@@ -41471,7 +41471,7 @@
       "dataEnd": "2023-04-27",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "397030",
@@ -41501,7 +41501,7 @@
       "dataEnd": "2023-03-08",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "397810",
@@ -41531,7 +41531,7 @@
       "dataEnd": "2024-03-22",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "398120",
@@ -41575,7 +41575,7 @@
       "dataEnd": "2023-09-18",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "400760",
@@ -41605,7 +41605,7 @@
       "dataEnd": "2024-07-25",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "402030",
@@ -41719,7 +41719,7 @@
       "dataEnd": "2024-01-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "404990",
@@ -41777,7 +41777,7 @@
       "dataEnd": "2023-11-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "405640",
@@ -41793,7 +41793,7 @@
       "dataEnd": "2024-06-10",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "405920",
@@ -41823,7 +41823,7 @@
       "dataEnd": "2024-12-24",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "406820",
@@ -41909,7 +41909,7 @@
       "dataEnd": "2023-08-30",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "411080",
@@ -41967,7 +41967,7 @@
       "dataEnd": "2025-01-20",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "413390",
@@ -41997,7 +41997,7 @@
       "dataEnd": "2025-02-27",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "413630",
@@ -42055,7 +42055,7 @@
       "dataEnd": "2024-12-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "415640",
@@ -42239,7 +42239,7 @@
       "dataEnd": "2024-12-18",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "418210",
@@ -42255,7 +42255,7 @@
       "dataEnd": "2025-04-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "418250",
@@ -42383,7 +42383,7 @@
       "dataEnd": "2024-04-24",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "419530",
@@ -42455,7 +42455,7 @@
       "dataEnd": "2024-11-18",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "422040",
@@ -42471,7 +42471,7 @@
       "dataEnd": "2025-02-07",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "424140",
@@ -42487,7 +42487,7 @@
       "dataEnd": "2025-02-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "424760",
@@ -42573,7 +42573,7 @@
       "dataEnd": "2025-02-10",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "425420",
@@ -42603,7 +42603,7 @@
       "dataEnd": "2024-02-14",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "426670",
@@ -42619,7 +42619,7 @@
       "dataEnd": "2023-04-19",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "427950",
@@ -42635,7 +42635,7 @@
       "dataEnd": "2024-01-31",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "429270",
@@ -42665,7 +42665,7 @@
       "dataEnd": "2025-08-21",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "430230",
@@ -42681,7 +42681,7 @@
       "dataEnd": "2024-09-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "430460",
@@ -42697,7 +42697,7 @@
       "dataEnd": "2024-12-12",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "430690",
@@ -42727,7 +42727,7 @@
       "dataEnd": "2025-03-14",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "431190",
@@ -42827,7 +42827,7 @@
       "dataEnd": "2025-03-06",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "434480",
@@ -42857,7 +42857,7 @@
       "dataEnd": "2025-05-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "435570",
@@ -42887,7 +42887,7 @@
       "dataEnd": "2025-05-23",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "435870",
@@ -42903,7 +42903,7 @@
       "dataEnd": "2025-05-15",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "436530",
@@ -42919,7 +42919,7 @@
       "dataEnd": "2024-05-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "436610",
@@ -42935,7 +42935,7 @@
       "dataEnd": "2024-09-26",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "437730",
@@ -42965,7 +42965,7 @@
       "dataEnd": "2025-05-23",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "438220",
@@ -42981,7 +42981,7 @@
       "dataEnd": "2024-11-19",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "438580",
@@ -42997,7 +42997,7 @@
       "dataEnd": "2025-06-10",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "438700",
@@ -43041,7 +43041,7 @@
       "dataEnd": "2025-05-30",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "439260",
@@ -43071,7 +43071,7 @@
       "dataEnd": "2025-07-07",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "439580",
@@ -43101,7 +43101,7 @@
       "dataEnd": "2025-05-30",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "439960",
@@ -43146,7 +43146,7 @@
       "dataEnd": "2023-11-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "440290",
@@ -43190,7 +43190,7 @@
       "dataEnd": "2025-07-10",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "440820",
@@ -43206,7 +43206,7 @@
       "dataEnd": "2025-07-18",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "441270",
@@ -43236,7 +43236,7 @@
       "dataEnd": "2025-07-08",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "442310",
@@ -43252,7 +43252,7 @@
       "dataEnd": "2025-07-10",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "442770",
@@ -43268,7 +43268,7 @@
       "dataEnd": "2025-11-14",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "442900",
@@ -43284,7 +43284,7 @@
       "dataEnd": "2025-10-22",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "443060",
@@ -43356,7 +43356,7 @@
       "dataEnd": "2026-04-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "445090",
@@ -43400,7 +43400,7 @@
       "dataEnd": "2025-07-25",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "445680",
@@ -43430,7 +43430,7 @@
       "dataEnd": "2025-07-31",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "446070",
@@ -43460,7 +43460,7 @@
       "dataEnd": "2026-01-27",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "446190",
@@ -43476,7 +43476,7 @@
       "dataEnd": "2025-09-08",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "446540",
@@ -43506,7 +43506,7 @@
       "dataEnd": "2025-10-15",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "446840",
@@ -43550,7 +43550,7 @@
       "dataEnd": "2025-11-12",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "448710",
@@ -43594,7 +43594,7 @@
       "dataEnd": "2025-10-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "448760",
@@ -43610,7 +43610,7 @@
       "dataEnd": "2025-12-26",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "448830",
@@ -43626,7 +43626,7 @@
       "dataEnd": "2026-01-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "448900",
@@ -43656,7 +43656,7 @@
       "dataEnd": "2025-10-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "450050",
@@ -43672,7 +43672,7 @@
       "dataEnd": "2026-01-28",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "450080",
@@ -43748,7 +43748,7 @@
       "dataEnd": "2023-12-20",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "450520",
@@ -43778,7 +43778,7 @@
       "dataEnd": "2026-03-04",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "450950",
@@ -43836,7 +43836,7 @@
       "dataEnd": "2026-06-09",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "451760",
@@ -44020,7 +44020,7 @@
       "dataEnd": "2026-04-20",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "452980",
@@ -44036,7 +44036,7 @@
       "dataEnd": "2026-05-06",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "453340",
@@ -44094,7 +44094,7 @@
       "dataEnd": "2026-02-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "454750",
@@ -44110,7 +44110,7 @@
       "dataEnd": "2025-10-24",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "454910",
@@ -44155,7 +44155,7 @@
       "dataEnd": "2026-01-27",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "455310",
@@ -44171,7 +44171,7 @@
       "dataEnd": "2026-04-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "455900",
@@ -44202,7 +44202,7 @@
       "dataEnd": "2026-03-03",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "456010",
@@ -44274,7 +44274,7 @@
       "dataEnd": "2025-05-15",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "456490",
@@ -44290,7 +44290,7 @@
       "dataEnd": "2026-02-09",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "457190",
@@ -44334,7 +44334,7 @@
       "dataEnd": "2025-05-14",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "457550",
@@ -44378,7 +44378,7 @@
       "dataEnd": "2026-04-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "457940",
@@ -44394,7 +44394,7 @@
       "dataEnd": "2026-03-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "458320",
@@ -44410,7 +44410,7 @@
       "dataEnd": "2025-03-27",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "458350",
@@ -44440,7 +44440,7 @@
       "dataEnd": "2026-04-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "458650",
@@ -44640,7 +44640,7 @@
       "dataEnd": "2026-05-15",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "462310",
@@ -44809,7 +44809,7 @@
       "dataStart": "2023-11-13",
       "dataEnd": "2026-06-12",
       "hasOhlcv": true,
-      "sector": "증권",
+      "sector": "",
       "industry": "금융"
     },
     {
@@ -44868,7 +44868,7 @@
       "dataEnd": "2026-06-08",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "465320",
@@ -44883,7 +44883,7 @@
       "dataStart": "2023-12-05",
       "dataEnd": "2026-09-14",
       "hasOhlcv": true,
-      "sector": "증권",
+      "sector": "",
       "industry": "금융"
     },
     {
@@ -44971,7 +44971,7 @@
       "dataEnd": "2026-05-15",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "467930",
@@ -44986,7 +44986,7 @@
       "dataStart": "2023-12-22",
       "dataEnd": "2026-07-27",
       "hasOhlcv": true,
-      "sector": "증권",
+      "sector": "",
       "industry": "금융"
     },
     {
@@ -45003,7 +45003,7 @@
       "dataEnd": "2025-06-16",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "468530",
@@ -45088,7 +45088,7 @@
       "dataStart": "2023-12-22",
       "dataEnd": "2026-07-30",
       "hasOhlcv": true,
-      "sector": "증권",
+      "sector": "",
       "industry": "금융"
     },
     {
@@ -45118,7 +45118,7 @@
       "dataStart": "2024-01-24",
       "dataEnd": "2026-08-31",
       "hasOhlcv": true,
-      "sector": "증권",
+      "sector": "",
       "industry": "금융"
     },
     {
@@ -45148,7 +45148,7 @@
       "dataStart": "2024-02-06",
       "dataEnd": "2026-09-10",
       "hasOhlcv": true,
-      "sector": "증권",
+      "sector": "",
       "industry": "금융"
     },
     {
@@ -45221,7 +45221,7 @@
       "dataEnd": "2026-04-02",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "473950",
@@ -45574,7 +45574,7 @@
       "dataEnd": "2025-07-08",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "476830",
@@ -45646,7 +45646,7 @@
       "dataEnd": "2025-04-28",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "477760",
@@ -45760,7 +45760,7 @@
       "dataEnd": "2026-01-13",
       "hasOhlcv": true,
       "industry": "금융",
-      "sector": "증권"
+      "sector": ""
     },
     {
       "symbol": "479880",

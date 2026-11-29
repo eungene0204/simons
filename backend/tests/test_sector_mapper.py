@@ -50,9 +50,11 @@ def test_securities_and_brokerage_industry_text_routes_to_securities_sector():
     assert get_sector_from_industry("006800", "금융 지원 서비스업", "미래에셋증권") == "증권"
 
 
-def test_venture_capital_named_with_investment_keyword_routes_to_securities_sector():
-    assert get_sector_from_industry("041190", "기타 금융업", "우리기술투자") == "증권"
-    assert get_sector_from_industry("023760", "기타 금융업", "한국캐피탈") == "증권"
+def test_venture_capital_and_capital_route_to_other_finance_not_securities():
+    # 2026-11-29 사용자 결정: 증권 = 증권사만. 창투·캐피탈은 기타 금융.
+    assert get_sector_from_industry("041190", "기타 금융업", "우리기술투자") == "기타 금융"
+    assert get_sector_from_industry("023760", "기타 금융업", "한국캐피탈") == "기타 금융"
+    assert get_sector_from_industry("030210", "금융 지원 서비스업", "다올투자증권") == "증권"
 
 
 def test_reit_suffix_does_not_collide_with_meritz_group_name():
@@ -106,9 +108,13 @@ def test_krx_short_industry_overrides_fix_systematic_mismatches():
         assert get_sector_from_krx_industry("000000", industry, name) == expected, (industry, name)
 
 
-def test_krx_short_industry_spac_follows_active_spac_convention():
-    # '금융'은 대부분 스팩(기업인수목적회사) — 현재 상장 스팩의 분류(증권/보험)와 일관되게 간다.
-    assert get_sector_from_krx_industry("000000", "금융", "미래에셋대우스팩1호") == "증권"
+def test_spac_has_no_sector_and_lookalike_name_is_not_spac():
+    # 2026-11-29 사용자 결정: 스팩은 어느 업종에도 넣지 않는다(종전엔 증권 304종목 중 225곳이 스팩).
+    assert get_sector_from_krx_industry("000000", "금융", "미래에셋대우스팩1호") is None
+    assert get_sector_from_industry("466690", "금융 지원 서비스업", "키움히어로제1호스팩") is None
+    assert get_sector_from_industry("000000", "기타 금융업", "엔에이치스팩33호") is None
+    assert get_sector_from_krx_industry("347140", "금융", "케이프이에스제4호") is None
+    assert get_sector_from_industry("000000", "소프트웨어 개발 및 공급업", "아인스팩씨엔에스") is not None
 
 
 def test_krx_short_industry_falls_back_to_keyword_mapper():
@@ -130,7 +136,6 @@ def test_aerospace_names_are_not_fishery():
     cases = [
         ("012450", "항공기,우주선 및 부품 제조업", "한화에어로스페이스", "우주항공/방산"),
         ("274090", "항공기,우주선 및 부품 제조업", "켄코아에어로스페이스", "우주항공/방산"),
-        ("466690", "금융 지원 서비스업", "키움히어로제1호스팩", "증권"),
     ]
     for symbol, industry, name, expected in cases:
         assert get_sector_from_industry(symbol, industry, name) == expected, name

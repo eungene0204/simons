@@ -2643,7 +2643,7 @@ def sync_stocks():
         # 1순위: KRX KIND 공식 사이트 (올바른 이름-코드 매핑)
         try:
             stocks = [
-                {**row, "sector": get_sector_from_industry(row["symbol"], row["industry"], row["name"])}
+                {**row, "sector": get_sector_from_industry(row["symbol"], row["industry"], row["name"]) or ""}
                 for row in fetch_kind_listing(_http_session)
             ]
             kospi = sum(1 for s in stocks if s["market"] == "KOSPI")
@@ -2663,7 +2663,7 @@ def sync_stocks():
                         industry = str(row.get("Industry", "") or "").strip()
                         if not symbol or not name:
                             continue
-                        sector = get_sector_from_industry(symbol, industry, name)
+                        sector = get_sector_from_industry(symbol, industry, name) or ""  # 스팩=업종 없음
                         stocks.append({"symbol": symbol, "name": name, "market": market,
                                        "sector": sector, "industry": industry})
                 except Exception as e:
