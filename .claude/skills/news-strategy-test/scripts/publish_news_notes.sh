@@ -84,6 +84,28 @@ for _ in $(seq 1 10); do
   CONCLUSION=$(gh run view "$RUN" --json status,conclusion -q 'select(.status=="completed") | .conclusion' 2>/dev/null || true)
   [ -n "$CONCLUSION" ] && break; sleep 30
 done
+# 2026-11-26·29 사고: 푸시 직후 다른 세션이 main에 푸시하면 ci.yml의 cancel-in-progress가 이 run을 취소한다.
+# 노트 커밋은 그 뒤 run에 포함돼 배포되므로, 취소됐으면 이 커밋을 포함한 더 새 run을 따라가 그 결과로 판정한다.
+if [ "$CONCLUSION" = cancelled ]; then
+  git fetch -q origin main
+  for _ in $(seq 1 6); do
+    NEXT=""
+    while read -r id sha; do
+      [ "$id" = "$RUN" ] && continue
+      if git merge-base --is-ancestor "$SHA" "$sha" 2>/dev/null; then NEXT="$id"; break; fi
+    done < <(gh run list --workflow ci.yml --branch main --event push -L 10 --json databaseId,headSha -q '.[]|"\(.databaseId) \(.headSha)"' 2>/dev/null)
+    [ -n "$NEXT" ] && break; sleep 30
+  done
+  if [ -n "$NEXT" ]; then
+    echo "run $RUN 취소됨 — 이 커밋을 포함한 뒤 run $NEXT 를 기다린다"
+    RUN="$NEXT"; CONCLUSION=""
+    for _ in $(seq 1 10); do
+      gh run watch "$RUN" --interval 60 >/dev/null 2>&1 || true
+      CONCLUSION=$(gh run view "$RUN" --json status,conclusion -q 'select(.status=="completed") | .conclusion' 2>/dev/null || true)
+      [ -n "$CONCLUSION" ] && break; sleep 30
+    done
+  fi
+fi
 [ "$CONCLUSION" = success ] || fail "CI/배포 실패(run $RUN, 결과 ${CONCLUSION:-확인 못 함}) — 시드하지 않았다. 커밋은 main에 남아 있다"
 
 # create-only라 다시 돌려도 안전하다 — 2026-11-08 첫 게시에서 CI 대기 뒤 한 번 실패하고 다시 돌리자 통과했다.
