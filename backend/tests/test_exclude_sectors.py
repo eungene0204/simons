@@ -19,7 +19,7 @@ from strategy_conversation.compiler.strategy_decompiler import decompile_strateg
 from strategy_conversation.interpreter.models import StrategyIntent
 from strategy_conversation.validation.pipeline import run_validation
 
-_FIN = ("은행", "증권", "보험", "금융지주", "기타 금융")
+_FIN = ("은행", "금융지주", "증권", "보험", "기타 금융")
 
 
 def _intent(universe: dict, **overrides):
@@ -49,6 +49,39 @@ def test_financial_group_alias_expands_to_financial_sectors(term):
 @pytest.mark.parametrize("term", ["지주사", "지주회사", "홀딩스", "지주"])
 def test_holding_company_aliases(term):
     assert expand_legacy_sector(term) == ("지주회사",)
+
+
+@pytest.mark.parametrize("term", ["은행", "은행주", "은행업", "은행 섹터"])
+def test_bank_alias_includes_financial_holdings(term):
+    """[2026-11-30 사용자 결정] '은행주'는 금융지주를 함께 뜻한다 — KB금융·신한지주 같은 대형 은행이
+    상장사로는 금융지주라, '은행'만 펴면 "은행 업종 배당 상위 5종목"이 대형 은행 없이 돌았다
+    (무인 실행 대기열 50339517·74d4e373)."""
+    assert expand_legacy_sector(term) == ("은행", "금융지주")
+
+
+def test_bank_alias_filters_large_banks_in(monkeypatch):
+    from engine import universe_pit
+
+    smap = {"105560": "금융지주", "024110": "은행", "005930": "반도체"}
+    monkeypatch.setattr(universe_pit, "_load_sector_map", lambda: smap)
+    assert universe_pit.filter_by_sector(list(smap), "은행") == ["105560", "024110"]
+
+
+def test_banks_only_via_holding_exclusion(monkeypatch):
+    """은행만 원하면 금융지주를 업종 제외로 뺀다 — 제외가 포함 묶음보다 이긴다."""
+    from engine import universe_pit
+
+    smap = {"105560": "금융지주", "024110": "은행"}
+    monkeypatch.setattr(universe_pit, "_load_sector_map", lambda: smap)
+    kept = universe_pit.filter_by_sector(list(smap), "은행")
+    assert exclude_by_sector(kept, ["금융지주"])[0] == ["024110"]
+
+
+@pytest.mark.parametrize("value", ["은행", ["금융"], ["은행", "보험"], ["은행/금융지주"]])
+def test_sector_normalization_is_idempotent(value):
+    """정규화가 여러 번 돌아도(검증 → 컴파일 → 재로드) 목록·순서가 그대로여야 해시가 흔들리지 않는다."""
+    once = normalize_sector_value(value)
+    assert normalize_sector_value(once) == once
 
 
 def test_group_alias_also_works_as_inclusion_filter_value():

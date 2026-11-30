@@ -179,9 +179,12 @@ def test_curated_kg_concepts_are_not_shadowed_by_sector_synonyms(term):
 
 
 def test_bank_and_financial_holding_do_not_overlap():
-    """예금취급기관(은행)과 금융 지주회사(금융지주)는 겹치지 않는다."""
-    symbols = list(_load_sector_map())
-    assert not set(filter_by_sector(symbols, "은행")) & set(filter_by_sector(symbols, "금융지주"))
+    """예금취급기관(은행)과 금융 지주회사(금융지주)는 섹터 소속으로는 겹치지 않는다.
+    ('은행' 필터 값은 2026-11-30부터 두 섹터를 함께 편다 — test_exclude_sectors 참조.)"""
+    smap = _load_sector_map()
+    banks = {s for s, v in smap.items() if v == "은행"}
+    holdings = {s for s, v in smap.items() if v == "금융지주"}
+    assert banks and holdings and not banks & holdings
 
 
 def test_cosmetics_companies_are_in_the_cosmetics_sector():
