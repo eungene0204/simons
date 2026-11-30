@@ -140,7 +140,6 @@ def build(folder: Path) -> str:
         out.append(f"- 실제 데이터 구간: {period.group(1)} ~ {period.group(2)}")
     if r.get("answered"):
         out.append(f"- 문장에 없던 나머지 설정: {' · '.join(r['answered'])}")
-    out += ["", f"널스탁에서 같은 전략으로 열기: {open_link(r['prompt'], campaign_of(folder), spec.get('utm_source', 'news'))}"]
 
     diff = num(m["roi"]) - num(m["benchmark"])
     out += ["", "결과 (과거 데이터 기준)",
@@ -160,6 +159,8 @@ def build(folder: Path) -> str:
     if tops:
         out.append("- 수익 상위 종목: " + ", ".join(f"{t.group(1)} {t.group(2)}원({t.group(3)}거래)" for t in tops))
     out += interpretation(m, log)
+    # 열기 링크는 글 맨 끝에 둔다(2026-11-30 사용자 지시 — 중간에 두지 않는다)
+    out += ["", f"널스탁에서 같은 전략으로 열기: {open_link(r['prompt'], campaign_of(folder), spec.get('utm_source', 'news'))}"]
     return "\n".join(out) + "\n"
 
 
