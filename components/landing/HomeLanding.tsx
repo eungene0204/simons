@@ -85,9 +85,12 @@ export function HomeLanding() {
             <br />
             <span className="md:whitespace-nowrap">백테스트로 성과를 분석해 드립니다.</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base font-medium leading-8 text-gray-300 sm:text-lg">
-            떠오른 전략을 평소 말투로 적어 보세요. 조건으로 정리하고, 백테스트와 워크포워드·몬테카를로로
-            점검한 뒤, 가상계좌 모의투자까지 한곳에서 이어서 진행합니다.
+          <p className="mx-auto mt-6 max-w-2xl text-base font-medium leading-8 text-gray-300 sm:text-lg md:max-w-none">
+            떠오른 전략을 평소 말투로 적어 보세요. 조건으로 정리하고,
+            <br className="hidden md:block" />
+            <span className="md:whitespace-nowrap">
+              백테스트와 워크포워드·몬테카를로로 점검한 뒤, 가상계좌 모의투자까지 모두 한 곳에서 진행하세요.
+            </span>
           </p>
           <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <StartButton href={LANDING_START_HREF} className={PRIMARY_BUTTON}>
