@@ -52,3 +52,56 @@ def test_result_unchanged_when_every_entry_fills():
     pf = sim.run(px, px, ents, exts, _risk(), _OPTS, rank_df=rank)
     assert _held(pf) == {"A", "B"}
     assert sim.unaffordable_skips == 0
+
+
+class _StubPf:
+    def __init__(self, nav):
+        self._nav = nav
+
+    def value(self):
+        return pd.Series(self._nav)
+
+
+class _ScriptedSim(Simulator):
+    """회차 결과를 대본대로 돌려주는 시뮬레이터 — 재실행 수렴 판정(_run_once)만 시험한다.
+
+    매 회차: 진입 칸 (0,0) 하나가 미체결로 남는다. 목표 비중 0.1, 체결가 price,
+    자산 nav=1,000,000 → 1주 값이 몫(100,000)을 넘는지는 price가 정한다.
+    """
+
+    def __init__(self, price):
+        super().__init__()
+        self.passes = 0
+        self._price = price
+
+    def _run_once_pass(self, *args, nav_hint=None, **kwargs):
+        import numpy as np
+        self.passes += 1
+        self._entry_cells = [(0, 0)]
+        self._entry_targets = np.array([[0.1]])
+        self._entry_prices = np.array([[float(self._price)]])
+        self._entry_buy_fee = 0.0
+        self.unaffordable_skips = 1 if nav_hint is not None else 0
+        return _StubPf([1_000_000.0])
+
+    def _unfilled_entry_cells(self, pf):
+        return list(self._entry_cells)
+
+
+def test_refill_stops_when_remaining_unfilled_are_affordable():
+    """2회차 뒤 남은 미체결이 실제 자산으로 1주를 살 수 있는 칸뿐이면(현금 부족 등) 멈춘다.
+
+    2026-12-02 실측: KOSDAQ 1,835종목·비중 조정 리밸런싱 전략에서 미체결 132→69→65→64로
+    줄지 않는데 상한(4회차)까지 전체 시뮬레이션을 반복해 시뮬레이션만 18초가 걸렸다.
+    """
+    sim = _ScriptedSim(price=50_000)       # 몫 100,000 ≥ 1주 50,000 — 건너뛰어도 소용없는 미체결
+    sim._run_once()
+    assert sim.passes == 2
+
+
+def test_refill_continues_while_unaffordable_unfilled_remain():
+    """남은 미체결에 실제 자산으로도 1주를 못 사는 칸이 있으면 상한까지 다시 돈다(종전 동작)."""
+    from engine.simulator import UNAFFORDABLE_MAX_ROUNDS
+    sim = _ScriptedSim(price=500_000)      # 몫 100,000 < 1주 500,000
+    sim._run_once()
+    assert sim.passes == 1 + UNAFFORDABLE_MAX_ROUNDS
