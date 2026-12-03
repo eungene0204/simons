@@ -90,7 +90,7 @@ def normalize_options_target(value: object) -> Optional[str]:
     return label if label in SETTING_TARGETS else None
 
 
-def _has_value(value: object) -> bool:
+def has_value(value: object) -> bool:
     """LLM이 modify_value에 값의 원문 표기를 실었는가. null 표기·빈 문자열은 '값 없음'.
 
     '없음'은 null 표기로 보지 않는다 — '리밸런싱 없음으로'처럼 값 자체일 수 있다."""
@@ -117,7 +117,7 @@ def resolve_clarify_target(
     target = normalize_clarify_target(modify_target)
     if target is None:
         return None
-    if _has_value(modify_value):
+    if has_value(modify_value):
         return None
     if modify_removes is True or (
         isinstance(modify_removes, str) and modify_removes.strip().lower() == "true"

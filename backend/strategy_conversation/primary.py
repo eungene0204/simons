@@ -5874,6 +5874,9 @@ def _run_primary_modification_once(
     blocked_groups_final = set()
     pair_question = None
     held_clarification = None
+    # 도메인 보류 질문은 독립 변경을 반영한 뒤에 묻는다 — 그 칩은 이 턴의 최종 전략 위에서
+    # 결속해야 한다(아래 소비 지점에서 다시 결속).
+    held_rebind_on_final = False
     # 환각 게이트: 출처 인용도 수치 근거도 없는 패치는 지어낸 것이다 — 거부한다(대조, § 3-1).
     from engine.nl_parser import _compact
     compact_input = _compact(user_input)
@@ -6112,6 +6115,44 @@ def _run_primary_modification_once(
         question for question_index, question in enumerate(intent.clarification_questions)
         if questioned_adds.get(question_index) not in rejected_questioned_adds
     ]
+    # 추가만 한 조건 패치의 교체 여부 — 인터프리터가 remove 없이 add만 냈어도 사용자는 기존
+    # 조건 전부를 바꾸라고 했을 수 있다("…종목을 진입 대상으로 설정해 주세요", 2026-12-03 사용자 결정:
+    # 교체). 그 판정은 LLM(classify_add_only_replacement)이 하고, replace면 기존 조건 삭제 패치를
+    # 덧붙여 첫 새 조건과 한 덩어리로 묶는다(그 조건이 거부되면 삭제도 함께 빠진다). 판정 실패·unclear는
+    # 종전대로 덧붙인다.
+    removed_any = {field for field in _CONDITION_LIST_FIELDS
+                   if any(p.op in ("remove", "replace") and p.path.startswith(f"/{field}/")
+                          for p in intent.patches)}
+    for list_field in _CONDITION_LIST_FIELDS:
+        old_conditions = getattr(draft_spec, list_field)
+        add_only = [p for i, p in enumerate(intent.patches)
+                    if verdicts[i] and p.op == "add" and p.path == f"/{list_field}/-"]
+        if not add_only or not old_conditions or list_field in removed_any:
+            continue
+        from strategy_conversation.interpreter.models import PatchOp as _PatchOp
+        from strategy_conversation.interpreter.patch_pair_check import classify_add_only_replacement
+
+        action = classify_add_only_replacement(
+            user_input, pending_question, list_field,
+            [c.model_dump() for c in old_conditions],
+            [p.value.model_dump() if hasattr(p.value, "model_dump") else p.value for p in add_only],
+            getattr(_get_interpreter(StrategyInterpreter), "_chat", None),
+        )
+        if action != "replace":
+            continue
+        quote = add_only[0].source_text or (
+            add_only[0].value.get("source_text") if isinstance(add_only[0].value, dict) else None)
+        for position in reversed(range(len(old_conditions))):
+            remove_patch = _PatchOp(op="remove", path=f"/{list_field}/{position}", source_text=quote)
+            intent.patches.append(remove_patch)
+            verdicts.append(True)
+            if decision_log is not None:
+                decision_log.bind(remove_patch, f"patch:{len(intent.patches) - 1}:{digest(remove_patch)[:16]}",
+                                  _patch_group_key(remove_patch.path) or f"patch:{len(intent.patches) - 1}")
+            # 첫 새 조건에만 묶는다 — 묶음은 그룹을 합치므로 전부 묶으면 값을 되묻는 조건 하나(거래량 배수)의
+            # 보류가 다른 새 조건과 삭제까지 함께 붙잡는다.
+            linked_pairs.append((add_only[0], remove_patch))
+        _log_llm("✓ 추가→교체 대조", f"{list_field} 기존 {len(old_conditions)}개 → 새 조건 {len(add_only)}개")
     cued_patches, rejected_patches = approve_legacy_patches(intent.patches, verdicts)
     # Confirmed replacement dependencies must be held even when scope rejects
     # the add before the speculative condition checks.
@@ -6511,6 +6552,7 @@ def _run_primary_modification_once(
                 question, chips, ask = _modify_clarification(held_report, pre_domain_validated, prev)
                 if question:
                     held_clarification = (question, chips, ask)
+                    held_rebind_on_final = True
             elif domain_notices and held_clarification is None:
                 conflict = (_capability_conflict_clarification(
                     pre_domain_report, pre_domain_spec, draft_spec, prev)
@@ -6842,6 +6884,14 @@ def _run_primary_modification_once(
     queued_next = _next_ask_from_queue(pending_ask, parsed, turn_explicit_fields)
     if held_clarification is not None:
         dag_question, dag_suggestions, dag_pending_ask = held_clarification
+        if held_rebind_on_final and dag_pending_ask is not None:
+            # 칩 결속은 필드 전체 값을 담는다 — 수정 전 전략(prev) 위에서 결속하면 클릭이 이번 턴에
+            # 반영한 독립 변경(새 신고가 조건 등)을 이전 값으로 덮는다(2026-12-03 사고).
+            rebound = _pending_ask_payload(
+                dag_question, dag_suggestions, dag_pending_ask.get("topic"), parsed)
+            if rebound is not None:
+                dag_pending_ask = {**dag_pending_ask, **rebound}
+                dag_suggestions = rebound["chips"]
         dag_priority = "sector_unresolved" if theme_hold else "modify_unapplied"
         queued = list((pending_ask or {}).get("queue") or [])
         if queued:

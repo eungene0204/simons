@@ -532,17 +532,72 @@ def test_prompt_output_shape_carries_modify_axes_not_clarify_target():
     """출력 형태가 규칙보다 강하다 — 자리에 'clarify_target'이 있으면 9B가 채운다.
     자리는 대상·값 표기·삭제 여부여야 하고, clarify_target은 프롬프트에 없어야 한다."""
     prompt = interpreter.SYSTEM_PROMPT
-    assert '"modify_target"' in prompt
-    assert '"modify_value"' in prompt
+    assert '"modify_items"' in prompt
     assert '"modify_removes"' in prompt
     assert "clarify_target" not in prompt
     # 규칙 10 예시 — 값이 있는 발화는 값 표기를 뽑는다(조건부 null 규칙이 아니다).
     # 문구는 실측으로 고른 것이다(2026-08-17): 예시를 늘려 길게 쓰자 greedy 9B가
     # '조건을 변경할 수 있어?'→null, '영업이익률을 추가해 볼까?'→entry_signal로 흔들렸고,
     # 이 짧은 형태에서 25/25 일치했다. 바꾸면 실모델로 다시 재야 한다.
-    assert "modify_value='KOSPI200'" in prompt
-    assert "modify_value=null" in prompt
+    assert "value='KOSPI200'" in prompt
+    assert "value=null" in prompt
     assert "값이 함께 있으면 null" not in prompt
+
+
+# ── 여러 설정을 한 번에 바꾸는 수정 요청(2026-12-03 사고) ─────────────────────
+# 백테스트 뒤 "KOSDAQ에서 52주 신고가… 최대 보유 기간 20일, 최대 보유 종목 6개, 손절 -10%"를
+# 보냈는데, 대상 칸이 하나뿐이라 120B가 condition+값 null로 접어(실측 1/3) 프론트가
+# "그대로 둘 항목을 선택해 주세요"로 수정 요청을 삼켰다. 대상마다 한 항목(modify_items)을
+# 뽑게 하고, 값이 실린 항목이 하나라도 있으면 되묻지 않는다.
+
+def test_multi_target_modify_with_values_does_not_clarify():
+    result = classify(
+        "KOSDAQ에서 52주 신고가를 새로 만들고 거래량이 늘어난 종목으로, 최대 보유 기간 20일, "
+        "최대 보유 종목 6개, 손절 -10%로 설정해 주세요.",
+        llm=stub_llm(
+            "STRATEGY_ADVICE",
+            modify_items=[
+                {"target": "universe", "value": "KOSDAQ"},
+                {"target": "entry_signal", "value": "52주 신고가를 새로 만들고 거래량이 늘어난"},
+                {"target": "hold_period", "value": "20일"},
+                {"target": "max_positions", "value": "6개"},
+                {"target": "stop_loss", "value": "-10%"},
+            ],
+            modify_removes=False,
+        ),
+        active_strategy=True,
+    )
+    assert result.clarify_target is None
+
+
+def test_single_valueless_item_still_clarifies():
+    result = classify(
+        "손절 바꿔줘",
+        llm=stub_llm("STRATEGY_ADVICE", modify_items=[{"target": "stop_loss", "value": None}]),
+        active_strategy=True,
+    )
+    assert result.clarify_target == "stop_loss"
+
+
+def test_multiple_valueless_items_fold_to_condition():
+    result = classify(
+        "손절이랑 익절 바꾸고 싶어",
+        llm=stub_llm(
+            "STRATEGY_ADVICE",
+            modify_items=[{"target": "stop_loss", "value": None}, {"target": "take_profit", "value": None}],
+        ),
+        active_strategy=True,
+    )
+    assert result.clarify_target == "condition"
+
+
+def test_empty_modify_items_is_not_a_clarification():
+    result = classify(
+        "손절 -8%로 바꿔줘 했던 거 맞지?",
+        llm=stub_llm("STRATEGY_ADVICE", modify_items=[]),
+        active_strategy=True,
+    )
+    assert result.clarify_target is None
 
 
 @pytest.mark.parametrize(

@@ -57,11 +57,22 @@ def market_patch_scope_verdict(
         if verdict == "no" and quote is None:
             return False
         if (verdict == "yes" and isinstance(quote, str) and quote.strip()
-                and quote in user_input and quote in (patch.source_text or "")):
+                and quote in user_input and _quotes_overlap(quote, patch.source_text)):
             return True
     except Exception:
         pass
     return None
+
+
+def _quotes_overlap(quote: str, source_text: str | None) -> bool:
+    """판정 인용과 패치 인용이 같은 원문 조각을 가리키는가(한쪽이 다른 쪽을 품는다).
+
+    판정기는 패치 인용('KOSDAQ에서')보다 넓은 문장을 인용하기도 한다 — 한 방향 포함만 받으면
+    'yes'가 판정 없음으로 떨어져 명시한 시장 변경이 보류됐다(2026-12-03). 두 값 모두 LLM이
+    원문에서 옮겨 적은 조각이므로 포함 관계만 본다.
+    """
+    source = (source_text or "").strip()
+    return bool(source) and (quote in source or source in quote)
 
 
 @observed_verdict("market_scope")

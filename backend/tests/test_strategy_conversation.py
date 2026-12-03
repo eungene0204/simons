@@ -3014,6 +3014,24 @@ def test_market_patch_scope_verdict_preserves_explicit_change_and_fails_open():
     assert market_patch_scope_verdict(patch, utter, None) is None
 
 
+def test_market_patch_scope_verdict_accepts_quote_wider_than_patch_source():
+    """2026-12-03: 판정기가 패치 인용('KOSDAQ에서')을 품는 더 긴 문장을 인용해도 yes다.
+
+    한 방향 포함만 받아 'yes'가 판정 없음이 됐고, 명시한 KOSDAQ 변경이 보류된 채 사라졌다."""
+    from strategy_conversation.interpreter.models import PatchOp
+    from strategy_conversation.interpreter.patch_scope_check import market_patch_scope_verdict
+
+    utter = "KOSDAQ에서 52주 신고가를 새로 만든 종목을 진입 대상으로 설정해 주세요. 손절은 -10%로."
+    patch = PatchOp(op="replace", path="/universe/markets", value=["KOSDAQ"], source_text="KOSDAQ에서")
+    wide = lambda *_a, **_k: json.dumps({
+        "verdict": "yes", "quote": "KOSDAQ에서 52주 신고가를 새로 만든 종목을 진입 대상으로 설정해 주세요.",
+    }, ensure_ascii=False)
+    assert market_patch_scope_verdict(patch, utter, wide) is True
+    unrelated = lambda *_a, **_k: json.dumps({"verdict": "yes", "quote": "손절은 -10%로."},
+                                             ensure_ascii=False)
+    assert market_patch_scope_verdict(patch, utter, unrelated) is None
+
+
 @pytest.mark.parametrize("question_field", [
     "entry_conditions[1].value", "universe.market_cap_top_n",
 ])

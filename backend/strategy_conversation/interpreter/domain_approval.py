@@ -1,7 +1,8 @@
 """Attribute deterministic validation failures by reverting candidate groups."""
+import re
 from collections import Counter
 
-from .decisions import record
+from .decisions import digest, record
 from .models import StrategyIntent
 
 
@@ -9,7 +10,26 @@ def _path(field):
     return field.removeprefix("strategy.").replace("[", "/").replace("]", "").replace(".", "/")
 
 
-def _issues(report, patches):
+_CONDITION_FIELD = re.compile(r"^strategy\.(entry_conditions|exit_conditions)\[(\d+)\](.*)$")
+
+
+def _missing_key(field, spec):
+    """빠진 값 질문의 신원. 조건 칸은 위치가 아니라 그 조건의 내용으로 부른다.
+
+    반사실에서 앞 조건을 빼면 뒤 조건의 위치가 당겨져 같은 질문이 다른 이름이 된다 —
+    위치로 부르면 그 질문이 '사라졌다'고 오인해 무관한 앞 조건을 보류했다(2026-12-03).
+    입력은 검증기가 낸 필드 경로라 형식만 본다.
+    """
+    match = _CONDITION_FIELD.match(field or "")
+    if match and spec is not None:
+        conditions = getattr(spec, match.group(1), None) or []
+        index = int(match.group(2))
+        if index < len(conditions):
+            return f"{match.group(1)}:{digest(conditions[index])}{match.group(3)}"
+    return field
+
+
+def _issues(report, patches, spec=None):
     deferred = {finding["message"] for finding in report._universe_findings}
     issues = Counter(("error", message) for message in report.errors if message not in deferred)
     for question in report.clarification_questions:
@@ -22,7 +42,7 @@ def _issues(report, patches):
             if field and (field == path or field.startswith(path + "/")
                           or path.startswith(field + "/") or path.endswith("/-")
                           and field.startswith(path.rsplit("/", 1)[0] + "/")):
-                issues[("missing", question.field)] += 1
+                issues[("missing", _missing_key(question.field, spec))] += 1
                 break
     return issues
 
@@ -46,18 +66,18 @@ def approve_domains(approval, original, current, origins, blocked, validate, app
     spec, patches, blocked, result = candidate(blocked)
     # Every iteration removes at least one group. No model/search call is made.
     for _ in range(len(approval.operations)):
-        failures = _issues(result.report, patches)
+        failures = _issues(result.report, patches, spec)
         if not failures:
             break
         active = {op["group"] for op in approval.operations} - blocked
         implicated = set()
         for group in sorted(active):
             try:
-                _, trial_patches, _, trial = candidate(blocked | {group})
+                trial_spec, trial_patches, _, trial = candidate(blocked | {group})
             except Exception:
                 # A sequential dependency is not proof of independent approval.
                 continue
-            removed = failures - _issues(trial.report, trial_patches)
+            removed = failures - _issues(trial.report, trial_patches, trial_spec)
             if removed:
                 implicated.add(group)
                 for kind, value in removed:
@@ -65,7 +85,8 @@ def approve_domains(approval, original, current, origins, blocked, validate, app
                         from strategy_conversation.response.notice_evidence import producer
                         diagnostics.append(producer([value], "domain_approval", kind="TRANSITION")[0])
                 for question in result.report.clarification_questions:
-                    if ("missing", question.field) in removed and question not in questions:
+                    if (("missing", _missing_key(question.field, spec)) in removed
+                            and question not in questions):
                         questions.append(question)
                 record("domain_validation", group, "UNRESOLVED", "DOMAIN_GROUP_HELD",
                        group_id=group, value={"removed_issues": list(removed)})
