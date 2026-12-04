@@ -6,7 +6,7 @@ import { METRIC_LABELS, REBAL_LABELS, formatMarketRegimeLabel } from "./strategy
  *  여기와 METRIC_LABELS를 함께 갱신한다 — 빠지면 요약 카드에 내부 식별자가 그대로 나간다
  *  (2026-09-15 실측: 'ocf_growth >= 10'). */
 const BACKEND_FUNDAMENTAL_METRICS = [
-  "per", "pbr", "psr", "pcr", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
+  "per", "pbr", "psr", "pcr", "por", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
   "current_ratio", "quick_ratio", "reserve_ratio", "net_margin", "gross_margin", "operating_margin",
   "revenue_growth", "operating_income_growth", "net_income_growth", "market_cap", "trading_value",
   "dividend_yield", "payout_rate", "dividend_growth", "eps_growth", "ebitda_growth", "ocf_growth",

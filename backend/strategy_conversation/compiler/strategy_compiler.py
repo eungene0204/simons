@@ -787,6 +787,10 @@ def _build_parsed(strategy, buckets: dict, user_input: str) -> ParsedStrategy:
         # 유니버스 사전 필터 확장(v16.32) — 시총 하위 분위 제외·적자기업 제외.
         universe_market_cap_exclude_bottom_pct=strategy.universe.market_cap_exclude_bottom_percent,
         universe_exclude_loss_making=strategy.universe.exclude_loss_making,
+        # 소형주 멀티팩터 사전 필터(v16.57).
+        universe_market_cap_keep_bottom_pct=strategy.universe.market_cap_keep_bottom_percent,
+        universe_exclude_quarterly_loss_making=strategy.universe.exclude_quarterly_loss_making,
+        universe_exclude_foreign_companies=strategy.universe.exclude_foreign_companies,
         listing_from=listing_from,
         listing_to=listing_to,
         fundamental_filters=buckets["fundamental_filters"],

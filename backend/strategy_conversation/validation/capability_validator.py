@@ -969,6 +969,36 @@ def validate_capability(intent: StrategyIntent, universe_findings=None) -> Tuple
         else:
             strategy.universe.exclude_loss_making = mode
 
+    # 소형주 멀티팩터 사전 필터(v16.57) — 한국 주식 유니버스 전용(분기 손익·해외기업 명단이 국내 데이터).
+    # 값이 정해진 기준 밖이면 임의로 고쳐 확정하지 않고 미지원으로 알린다(위 적자기업 제외와 같은 계약).
+    _stock_kr = not (_us_markets or (_en_region and not strategy.universe.markets)
+                     or "ETF" in strategy.universe.markets)
+    if strategy.universe.market_cap_keep_bottom_percent is not None:
+        pct = strategy.universe.market_cap_keep_bottom_percent
+        if not (0 < float(pct) < 100):
+            unsupported.append(f"시가총액 하위 {pct:g}%만 남기기")
+            strategy.universe.market_cap_keep_bottom_percent = None
+    if strategy.universe.exclude_quarterly_loss_making is not None:
+        mode = str(strategy.universe.exclude_quarterly_loss_making).strip().lower()
+        if mode not in ("net", "operating", "both"):
+            unsupported.append(f"분기 적자기업 제외 기준 '{strategy.universe.exclude_quarterly_loss_making}'")
+            strategy.universe.exclude_quarterly_loss_making = None
+        elif not _stock_kr:
+            unsupported.append("한국 주식이 아닌 유니버스의 분기 적자기업 제외")
+            strategy.universe.exclude_quarterly_loss_making = None
+        else:
+            strategy.universe.exclude_quarterly_loss_making = mode
+    if strategy.universe.exclude_foreign_companies is not None:
+        mode = str(strategy.universe.exclude_foreign_companies).strip().lower()
+        if mode not in ("china", "all"):
+            unsupported.append(f"해외기업 제외 기준 '{strategy.universe.exclude_foreign_companies}'")
+            strategy.universe.exclude_foreign_companies = None
+        elif not _stock_kr:
+            unsupported.append("한국 주식이 아닌 유니버스의 해외기업 제외")
+            strategy.universe.exclude_foreign_companies = None
+        else:
+            strategy.universe.exclude_foreign_companies = mode
+
     # 포트폴리오 기능
     if strategy.portfolio.weighting is not None:
         raw_weighting = strategy.portfolio.weighting

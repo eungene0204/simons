@@ -39,3 +39,16 @@ def profitability_mask(panels: Sequence[pd.DataFrame]) -> Tuple[pd.DataFrame, pd
         ok = passes if ok is None else (ok & passes)
         known = has_value if known is None else (known | has_value)
     return ok, known
+
+
+def keep_bottom_percentile_mask(
+    panel: pd.DataFrame, keep_pct: float, pool_masks: Sequence[pd.DataFrame] = (),
+) -> pd.DataFrame:
+    """그날 횡단면 백분위 하위 `keep_pct`%만 남기는 통과 마스크(v16.57, '소형주만').
+
+    백분위는 `pool_masks`를 모두 통과한 칸 안에서만 매긴다 — '다른 필터를 통과한 종목 중 하위 X%'.
+    값이 없는 칸·모집단 밖 칸은 False."""
+    pool = panel
+    for mask in pool_masks:
+        pool = pool.where(mask.reindex(index=panel.index, columns=panel.columns).fillna(False).astype(bool))
+    return (pool.rank(axis=1, pct=True) <= float(keep_pct) / 100.0).fillna(False) & pool.notna()

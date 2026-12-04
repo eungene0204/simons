@@ -1,0 +1,414 @@
+{
+ "description": "국내 상장 해외기업(종목코드 9xxxxx) 명단과 주요 사업 국가. 판정 규칙: 최근 사업보고서 본문에서 국가명 언급 수가 가장 많은 국가(중국=중국+중화인민공화국, 홍콩은 별도 집계). 엔진 '해외기업 제외'(china=business_country CN, all=명단 전체)의 정본.",
+ "generated": "2026-12-04",
+ "source": "DART OpenAPI list.json + document.xml",
+ "listings": [
+  {
+   "symbol": "900070",
+   "name": "글로벌에스엠",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20260430000458",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 114,
+     "US": 15,
+     "JP": 25,
+     "LA": 1,
+     "SG": 0,
+     "GB": 1,
+     "VN": 45,
+     "HK": 14
+    }
+   }
+  },
+  {
+   "symbol": "900100",
+   "name": "파이온엑스",
+   "business_country": "US",
+   "evidence": {
+    "rcept_no": "20260421000356",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 17,
+     "US": 45,
+     "JP": 0,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 1,
+     "HK": 4
+    }
+   }
+  },
+  {
+   "symbol": "900110",
+   "name": "딥커머스",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20260429001114",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 70,
+     "US": 0,
+     "JP": 0,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 43
+    }
+   }
+  },
+  {
+   "symbol": "900120",
+   "name": "씨엑스아이",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20261028000469",
+    "report": "사업보고서 (2026.06)",
+    "country_mentions": {
+     "CN": 23,
+     "US": 3,
+     "JP": 0,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 0
+    }
+   }
+  },
+  {
+   "symbol": "900140",
+   "name": "엘브이엠씨",
+   "business_country": "LA",
+   "evidence": {
+    "rcept_no": "20260428000679",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 18,
+     "US": 11,
+     "JP": 12,
+     "LA": 65,
+     "SG": 3,
+     "GB": 0,
+     "VN": 24,
+     "HK": 1
+    }
+   }
+  },
+  {
+   "symbol": "900250",
+   "name": "크리스탈신소재",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20260420000463",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 115,
+     "US": 1,
+     "JP": 1,
+     "LA": 0,
+     "SG": 0,
+     "GB": 5,
+     "VN": 0,
+     "HK": 22
+    }
+   }
+  },
+  {
+   "symbol": "900260",
+   "name": "로스웰",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20260429000193",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 116,
+     "US": 1,
+     "JP": 1,
+     "LA": 0,
+     "SG": 0,
+     "GB": 1,
+     "VN": 0,
+     "HK": 17
+    }
+   }
+  },
+  {
+   "symbol": "900270",
+   "name": "헝셩그룹",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20260430000392",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 55,
+     "US": 2,
+     "JP": 0,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 34
+    }
+   }
+  },
+  {
+   "symbol": "900290",
+   "name": "GRT",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20261028000493",
+    "report": "사업보고서 (2026.06)",
+    "country_mentions": {
+     "CN": 165,
+     "US": 10,
+     "JP": 4,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 33
+    }
+   }
+  },
+  {
+   "symbol": "900300",
+   "name": "오가닉티코스메틱",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20260430001581",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 66,
+     "US": 0,
+     "JP": 0,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 31
+    }
+   }
+  },
+  {
+   "symbol": "900310",
+   "name": "컬러레이",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20261102000181",
+    "report": "[기재정정]사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 179,
+     "US": 8,
+     "JP": 0,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 18
+    }
+   }
+  },
+  {
+   "symbol": "900340",
+   "name": "윙입푸드",
+   "business_country": "CN",
+   "evidence": {
+    "rcept_no": "20260429001131",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 115,
+     "US": 10,
+     "JP": 0,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 16
+    }
+   }
+  },
+  {
+   "symbol": "950130",
+   "name": "엑세스바이오",
+   "business_country": "US",
+   "evidence": {
+    "rcept_no": "20260623000058",
+    "report": "[기재정정]사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 7,
+     "US": 47,
+     "JP": 0,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 0
+    }
+   }
+  },
+  {
+   "symbol": "950140",
+   "name": "잉글우드랩",
+   "business_country": "US",
+   "evidence": {
+    "rcept_no": "20260316001080",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 3,
+     "US": 38,
+     "JP": 4,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 0
+    }
+   }
+  },
+  {
+   "symbol": "950160",
+   "name": "코오롱티슈진",
+   "business_country": "US",
+   "evidence": {
+    "rcept_no": "20260318001341",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 12,
+     "US": 115,
+     "JP": 8,
+     "LA": 0,
+     "SG": 0,
+     "GB": 4,
+     "VN": 0,
+     "HK": 0
+    }
+   }
+  },
+  {
+   "symbol": "950170",
+   "name": "JTC",
+   "business_country": "JP",
+   "evidence": {
+    "rcept_no": "20260528000907",
+    "report": "사업보고서 (2026.02)",
+    "country_mentions": {
+     "CN": 16,
+     "US": 1,
+     "JP": 167,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 0
+    }
+   }
+  },
+  {
+   "symbol": "950190",
+   "name": "고스트스튜디오",
+   "business_country": "US",
+   "evidence": {
+    "rcept_no": "20260320001080",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 36,
+     "US": 63,
+     "JP": 6,
+     "LA": 0,
+     "SG": 2,
+     "GB": 2,
+     "VN": 0,
+     "HK": 62
+    }
+   }
+  },
+  {
+   "symbol": "950200",
+   "name": "소마젠",
+   "business_country": "US",
+   "evidence": {
+    "rcept_no": "20260323001698",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 21,
+     "US": 244,
+     "JP": 24,
+     "LA": 0,
+     "SG": 0,
+     "GB": 0,
+     "VN": 0,
+     "HK": 0
+    }
+   }
+  },
+  {
+   "symbol": "950210",
+   "name": "프레스티지바이오파마",
+   "business_country": "US",
+   "evidence": {
+    "rcept_no": "20260923000252",
+    "report": "[기재정정]사업보고서 (2026.06)",
+    "country_mentions": {
+     "CN": 2,
+     "US": 30,
+     "JP": 5,
+     "LA": 0,
+     "SG": 26,
+     "GB": 5,
+     "VN": 1,
+     "HK": 0
+    }
+   }
+  },
+  {
+   "symbol": "950220",
+   "name": "네오이뮨텍",
+   "business_country": "US",
+   "evidence": {
+    "rcept_no": "20260319001392",
+    "report": "사업보고서 (2025.12)",
+    "country_mentions": {
+     "CN": 14,
+     "US": 107,
+     "JP": 10,
+     "LA": 0,
+     "SG": 1,
+     "GB": 3,
+     "VN": 1,
+     "HK": 1
+    }
+   }
+  },
+  {
+   "symbol": "950250",
+   "name": "테라뷰",
+   "business_country": "GB",
+   "evidence": {
+    "rcept_no": "20260819000383",
+    "report": "사업보고서 (2026.04)",
+    "country_mentions": {
+     "CN": 1,
+     "US": 11,
+     "JP": 0,
+     "LA": 0,
+     "SG": 0,
+     "GB": 75,
+     "VN": 0,
+     "HK": 0
+    }
+   }
+  },
+  {
+   "symbol": "950260",
+   "name": "인제니아테라퓨틱스(Reg.S)",
+   "business_country": "US",
+   "evidence": {
+    "note": "DART 고유번호 없음(Reg.S 상장) — 미국 소재 바이오 기업"
+   }
+  }
+ ]
+}

@@ -353,6 +353,10 @@ def to_canonical_strategy_dsl(strategy: ParsedStrategy) -> dict:
         # 사전 필터 확장(v16.32) — None이면 _drop_none이 제거해 기존 전략 해시가 변하지 않는다.
         "universe_market_cap_exclude_bottom_pct": strategy.universe_market_cap_exclude_bottom_pct,
         "universe_exclude_loss_making": strategy.universe_exclude_loss_making,
+        # 소형주 멀티팩터 사전 필터(v16.57) — None이면 _drop_none이 제거(기존 전략 해시 불변).
+        "universe_market_cap_keep_bottom_pct": strategy.universe_market_cap_keep_bottom_pct,
+        "universe_exclude_quarterly_loss_making": strategy.universe_exclude_quarterly_loss_making,
+        "universe_exclude_foreign_companies": strategy.universe_exclude_foreign_companies,
         "allocation_type": None if strategy.allocation_type == "equal" else strategy.allocation_type,
         "allocation_lookback_days": strategy.allocation_lookback_days,
         # 경쟁 격차 1차(v16.28) — 전부 None/빈 값이면 _drop_none이 제거해 기존 전략 해시가 변하지 않는다.
@@ -723,6 +727,9 @@ def to_backtest_request(strategy: ParsedStrategy, resolve_symbols: bool = True) 
         "universe_liquidity_lookback_days": strategy.universe_liquidity_lookback_days,
         "universe_market_cap_exclude_bottom_pct": strategy.universe_market_cap_exclude_bottom_pct,
         "universe_exclude_loss_making": strategy.universe_exclude_loss_making,
+        "universe_market_cap_keep_bottom_pct": strategy.universe_market_cap_keep_bottom_pct,
+        "universe_exclude_quarterly_loss_making": strategy.universe_exclude_quarterly_loss_making,
+        "universe_exclude_foreign_companies": strategy.universe_exclude_foreign_companies,
         "allocation_type": strategy.allocation_type,
         "allocation_lookback_days": strategy.allocation_lookback_days,
         # 경쟁 격차 1차(v16.28) — 값 대기(회차·비율 미정)인 설정은 싣지 않는다(되묻기가 채운 뒤에 실린다).

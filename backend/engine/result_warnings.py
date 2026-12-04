@@ -62,7 +62,19 @@ LOSS_MAKING_EXCLUDED = "적자기업 제외 필터({0} 기준): 그 시점에 �
 # {0}=재무를 몰라 판정하지 못한 종목 수.
 LOSS_MAKING_UNKNOWN = "그 시점 재무를 알 수 없는 {0}종목은 적자 여부를 판정하지 못해 유니버스에 남겼습니다 — 모르는 종목을 빼면 재무 이력이 거의 없는 상장폐지 종목이 통째로 사라져 결과가 실제보다 유리해집니다(생존 편향)."
 LOSS_MAKING_DATA_MISSING = "적자기업 제외 필터({0} 기준)에 쓸 재무 데이터가 대상 종목에 없어 필터를 적용하지 못했습니다."
-PIT_UNIVERSE_MASTER_STALE = "종목 마스터({0} 기준)가 이 기간을 담고 있지 않아 현재 상장 종목 목록으로 백테스트했습니다 — 기간 중 상장폐지된 종목이 빠져 결과가 실제보다 유리할 수 있습니다(생존 편향)."
+# 분기 적자기업 제외(v16.57). {0}=제외 기준 라벨(LOSS_MAKING_LABELS), {1}=기간 중 한 번 이상 제외된 종목 수.
+QUARTERLY_LOSS_MAKING_EXCLUDED = "분기 적자기업 제외 필터({0} 기준): 그 시점에 발표된 최근 분기 손익으로 판정해 기간 중 {1}종목을 유니버스에서 뺐습니다."
+# {0}=분기 손익을 몰라 판정하지 못한 종목 수, {1}=분기 손익 수집 시작 연도.
+QUARTERLY_LOSS_MAKING_UNKNOWN = "분기 손익을 알 수 없는 {0}종목은 분기 적자 여부를 판정하지 못해 유니버스에 남겼습니다 — 분기 손익은 {1}년 사업연도부터 수집돼 있어 그 이전 구간에는 이 필터가 걸리지 않습니다."
+# 시가총액 하위 분위만 남기기(v16.57, '소형주만'). {0}=남기는 비율 %.
+MARKET_CAP_PERCENTILE_KEPT = "다른 유니버스 필터를 통과한 종목 중 매 거래일 시가총액 하위 {0}%만 대상으로 남겼습니다."
+# 해외기업 제외(v16.57). {0}=제외 기준 라벨(FOREIGN_EXCLUSION_LABELS), {1}=제외된 종목 수.
+FOREIGN_EXCLUSION_LABELS = {
+    "china": "중국 기업",
+    "all": "해외기업 전체",
+}
+FOREIGN_COMPANIES_EXCLUDED = "해외기업 제외 필터({0}): 국내 상장 해외기업 명단(최근 사업보고서 기준 주요 사업 국가)에 따라 {1}종목을 대상에서 뺐습니다 — 이미 상장폐지돼 가격 데이터에 없는 해외기업은 명단에도 없습니다."
+PIT_UNIVERSE_MASTER_STALE ="종목 마스터({0} 기준)가 이 기간을 담고 있지 않아 현재 상장 종목 목록으로 백테스트했습니다 — 기간 중 상장폐지된 종목이 빠져 결과가 실제보다 유리할 수 있습니다(생존 편향)."
 
 # ── 종목 단위 (engine/phase1.py) ─────────────────────────────────────────────
 SYMBOL_NO_DATA = "{0}: 데이터 없음 — 백테스트 대상에서 제외되었습니다."
@@ -230,6 +242,11 @@ def label_list(labels: Iterable[str], separator: str = ", ") -> List[Segment]:
 def loss_making_label(mode: str) -> Segment:
     """적자기업 제외 기준 라벨 — 그 자체가 사전 키라 중첩 세그먼트로 넘긴다."""
     return tr.part(LOSS_MAKING_LABELS.get(mode, mode))
+
+
+def foreign_exclusion_label(mode: str) -> Segment:
+    """해외기업 제외 기준 라벨 — 그 자체가 사전 키라 중첩 세그먼트로 넘긴다."""
+    return tr.part(FOREIGN_EXCLUSION_LABELS.get(mode, mode))
 
 
 def symbol_of(encoded: Any) -> Optional[str]:

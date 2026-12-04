@@ -127,6 +127,9 @@ export interface ParsedSummary {
   universe_liquidity_exclude_bottom_pct?: number | null;
   universe_market_cap_exclude_bottom_pct?: number | null;
   universe_exclude_loss_making?: string | null;
+  universe_market_cap_keep_bottom_pct?: number | null;
+  universe_exclude_quarterly_loss_making?: string | null;
+  universe_exclude_foreign_companies?: string | null;
   universe_liquidity_lookback_days?: number | null;
   ranking_entry_delay_days?: number | null;
   ranking_expiry_days?: number | null;
@@ -222,6 +225,7 @@ export const METRIC_LABELS: Record<string, string> = {
   pbr: "PBR",
   psr: "PSR",
   pcr: "PCR",
+  por: "POR",
   ev_ebitda: "EV/EBITDA",
   roe_or_gpa: "ROE",
   // 레거시 표기(백엔드 별칭 정규화 이전에 저장된 전략)도 라벨 없이 'roe >= 15'로 날것
@@ -1197,6 +1201,9 @@ export function formatUniverseFilterLabels(parsed: {
   universe_liquidity_lookback_days?: number | null;
   universe_market_cap_exclude_bottom_pct?: number | null;
   universe_exclude_loss_making?: string | null;
+  universe_market_cap_keep_bottom_pct?: number | null;
+  universe_exclude_quarterly_loss_making?: string | null;
+  universe_exclude_foreign_companies?: string | null;
 }): string[] {
   const labels: string[] = [];
   if (parsed.universe_market_cap_top_n != null) {
@@ -1214,6 +1221,18 @@ export function formatUniverseFilterLabels(parsed: {
   if (lossMode === "net") labels.push(t("당기순손실 기업 제외"));
   else if (lossMode === "operating") labels.push(t("영업손실 기업 제외"));
   else if (lossMode === "both") labels.push(t("당기순손실·영업손실 기업 제외"));
+  // 분기 적자기업 제외·해외기업 제외(엔진 v16.57) — 위와 같은 이유로 원문을 그대로 t()에 넣는다.
+  const quarterlyLossMode = parsed.universe_exclude_quarterly_loss_making;
+  if (quarterlyLossMode === "net") labels.push(t("최근 분기 당기순손실 기업 제외"));
+  else if (quarterlyLossMode === "operating") labels.push(t("최근 분기 영업손실 기업 제외"));
+  else if (quarterlyLossMode === "both") labels.push(t("최근 분기 당기순손실·영업손실 기업 제외"));
+  const foreignMode = parsed.universe_exclude_foreign_companies;
+  if (foreignMode === "china") labels.push(t("중국 기업 제외"));
+  else if (foreignMode === "all") labels.push(t("해외기업 제외"));
+  // 시가총액 하위 분위만 남기기는 다른 필터를 통과한 종목 안에서 판정하므로 맨 끝에 둔다.
+  if (parsed.universe_market_cap_keep_bottom_pct != null) {
+    labels.push(t("필터 통과 종목 중 시가총액 하위 {0}%만", parsed.universe_market_cap_keep_bottom_pct));
+  }
   return labels;
 }
 

@@ -1695,6 +1695,21 @@ def recompute_fcf_yield(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def recompute_por(df: pd.DataFrame) -> pd.DataFrame:
+    """POR(배, 주가영업이익비율) = 시가총액(억원) ÷ 최근 연간 영업이익(ebit, 억원).
+
+    엔진 v16.57. 사용자 결정(2026-12-04): 분모는 연간 영업이익(PER·PSR과 같은 연간 기준),
+    영업이익이 0 이하(영업적자)이거나 시가총액이 비양수면 값 없음(PER의 적자 규칙과 같다)."""
+    if "market_cap" not in df.columns or "ebit" not in df.columns:
+        return df
+    mcap = pd.to_numeric(df["market_cap"], errors="coerce").astype(float)
+    ebit = pd.to_numeric(df["ebit"], errors="coerce").astype(float)
+    valid = (mcap > 0) & (ebit > 0)
+    df = df.copy()
+    df["por"] = (mcap / ebit).where(valid).replace([np.inf, -np.inf], np.nan)
+    return df
+
+
 def compute_total_assets(df: pd.DataFrame) -> pd.Series:
     """총자산(원) = 자본총계(total_equity, 원) × (1 + 부채비율(debt_ratio, %)/100).
 

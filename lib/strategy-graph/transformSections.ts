@@ -155,6 +155,17 @@ export function buildFilters(ctx: SectionCtx): void {
   if (typeof r.universe_exclude_loss_making === "string" && r.universe_exclude_loss_making) {
     prefilters.push({ key: "loss", label: t("적자 기업 제외"), rows: [row(t("기준"), String(r.universe_exclude_loss_making))] });
   }
+  const quarterlyLoss = r.universe_exclude_quarterly_loss_making;
+  if (quarterlyLoss === "net" || quarterlyLoss === "operating" || quarterlyLoss === "both") {
+    const basis = quarterlyLoss === "net" ? t("당기순손실") : quarterlyLoss === "operating" ? t("영업손실") : t("당기순손실 또는 영업손실");
+    prefilters.push({ key: "quarterly_loss", label: t("최근 분기 적자 기업 제외"), rows: [row(t("기준"), basis)] });
+  }
+  const foreign = r.universe_exclude_foreign_companies;
+  if (foreign === "china" || foreign === "all") {
+    prefilters.push({ key: "foreign", label: foreign === "china" ? t("중국 기업 제외") : t("해외기업 제외"), rows: [] });
+  }
+  const mcapKeep = num(r.universe_market_cap_keep_bottom_pct);
+  if (mcapKeep !== null) prefilters.push({ key: "mcap_keep", label: t("필터 통과 종목 중 시가총액 하위 {0}%만", mcapKeep), rows: [row(t("남기는 비율"), `${mcapKeep}%`)] });
   if (filters.length === 0 && prefilters.length === 0) return;
 
   const sec = section(ctx, "filters");

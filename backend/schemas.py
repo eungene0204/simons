@@ -87,6 +87,14 @@ class RiskManagement(BaseModel):
     #   하위 분위 제외와 같은 방식이며 기준만 시가총액이다.
     universe_exclude_loss_making: Optional[str] = None
     universe_market_cap_exclude_bottom_pct: Optional[float] = None
+    # 유니버스 사전 필터 확장(v16.57) — 소형주 멀티팩터 전략.
+    # market_cap_keep_bottom_pct: 다른 사전 필터를 통과한 종목 중 그날 시가총액 하위 X%만 남긴다.
+    # exclude_quarterly_loss_making: 최근 발표 분기(단일 분기) 손익이 적자인 종목 제외 —
+    #   'net'|'operating'|'both'. 분기 손익 수집분(2016~) 기준, 모르면 남긴다(fail-open).
+    # exclude_foreign_companies: 'china'(주요 사업 국가가 중국) | 'all'(국내 상장 해외기업 전체).
+    universe_market_cap_keep_bottom_pct: Optional[float] = None
+    universe_exclude_quarterly_loss_making: Optional[str] = None
+    universe_exclude_foreign_companies: Optional[str] = None
     # 비중 방식: 'equal'(동일 비중) | 'inverse_volatility'(변동성 역비중, v16.14 — 1/σ(N일)에 비례).
     # v16.28: market_cap(시총가중) | min_variance | risk_parity(ERC) | max_sharpe | min_cvar | fixed(고정 배분).
     allocation_type: Optional[str] = "equal"

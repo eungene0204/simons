@@ -1698,6 +1698,18 @@ class BacktestEngine:
                 print(f"[BT-ENGINE] 업종 제외({_exclude_label}): {_excluded_n}종목 제외 → {len(symbols)}종목",
                       flush=True)
 
+            # ── 해외기업 제외(v16.57) — '중국기업 제외'·'해외기업 제외'. 명단 정본은
+            # data/kr-foreign-listings.json(국내 상장 해외기업과 주요 사업 국가). 업종 제외와 같은 자리.
+            _foreign_mode = None if _is_etf_universe else risk_params.get('universe_exclude_foreign_companies')
+            if _foreign_mode:
+                symbols, _foreign_n = universe_pit.exclude_foreign_companies(symbols, _foreign_mode)
+                if not symbols:
+                    raise ValueError("해외기업을 제외하면 남는 종목이 없습니다.")
+                self.warnings.add(rw.warning(
+                    rw.FOREIGN_COMPANIES_EXCLUDED, rw.foreign_exclusion_label(_foreign_mode), _foreign_n))
+                print(f"[BT-ENGINE] 해외기업 제외({_foreign_mode}): {_foreign_n}종목 제외 → {len(symbols)}종목",
+                      flush=True)
+
             # ── 신규 상장 유니버스 (FR-STR-073) ──
             # "2026년 신규 상장 종목"은 상장일이 그 구간에 속하는 종목 집합이다 — 종목의
             # 상장일 하나로 결정되므로 섹터 필터와 같은 자리에서 같은 방식으로 거른다.
@@ -2100,7 +2112,13 @@ class BacktestEngine:
             # 시가총액 하위 분위 제외(v16.32, '소형주 제외')는 상위 N과 같은 시총 패널로 판정하므로
             # 한 블록에서 만든다 — 하위 % 필터만 켜져도 패널이 필요하다.
             _cap_bottom_pct = risk_params.get('universe_market_cap_exclude_bottom_pct')
-            if _cap_top_n or _cap_bottom_pct:
+            # 시가총액 하위 분위만 남기기(v16.57, '소형주만')도 같은 시총 패널을 쓴다 — 판정은 아래
+            # 다른 사전 필터 뒤에서 한다(그 필터를 통과한 종목 안에서 백분위를 매긴다).
+            _cap_keep_pct = risk_params.get('universe_market_cap_keep_bottom_pct')
+            # 사전 필터들의 지연 전(ext 인덱스) 통과 마스크 — 하위 분위만 남기기의 모집단이다.
+            _prefilter_ok_ext: list = []
+            mcap = None
+            if _cap_top_n or _cap_bottom_pct or _cap_keep_pct:
                 shares_map = universe_pit.get_shares(processed_symbols)
                 shares_vec = pd.Series(
                     {s: shares_map.get(s, np.nan) for s in processed_symbols},
@@ -2154,6 +2172,7 @@ class BacktestEngine:
                     # 시총을 모르는 종목(NaN)은 판정에서 빠져 후보에서 제외된다(fail-closed) — 시총은
                     # 실측·근사 두 경로가 있어 사실상 모든 상장 종목에 값이 있다.
                     _cap_mask = _prefilters.bottom_percentile_mask(mcap, _cap_bottom_pct)
+                    _prefilter_ok_ext.append(_cap_mask)
                     if exec_type == 'next_open':
                         _cap_mask = _delay_to_window(_cap_mask, fill_value=False)
                     ents_df &= _cap_mask
@@ -2172,9 +2191,10 @@ class BacktestEngine:
                 ).astype(float)
                 _tv = _extend(_tv, _pre_panel("trading_value").astype(float))
                 _tv_avg = _tv.rolling(_liq_lookback, min_periods=_liq_lookback).mean()
-                _tv_avg = _tv_avg.where(_avail_ext if (_cap_top_n or _cap_bottom_pct) else _tv.notna())
+                _tv_avg = _tv_avg.where(_avail_ext if mcap is not None else _tv.notna())
                 _tv_pct = _tv_avg.rank(axis=1, pct=True)
                 _liq_mask = (_tv_pct > float(_liq_cut) / 100.0).fillna(False)
+                _prefilter_ok_ext.append(_liq_mask)
                 if exec_type == 'next_open':
                     _liq_mask = _delay_to_window(_liq_mask, fill_value=False)
                 ents_df &= _liq_mask
@@ -2207,6 +2227,7 @@ class BacktestEngine:
                         for _col, _panel in _profit_panels
                     ]
                     _profit_mask, _known_any = _prefilters.profitability_mask(_profit_frames)
+                    _prefilter_ok_ext.append(_profit_mask)
                     if exec_type == 'next_open':
                         _profit_mask = _delay_to_window(_profit_mask, fill_value=True)
                         _known_any = _delay_to_window(_known_any, fill_value=False)
@@ -2225,6 +2246,49 @@ class BacktestEngine:
                         self.warnings.add(rw.warning(rw.LOSS_MAKING_UNKNOWN, _unknown_n))
                     print(f"[BT-ENGINE] 적자기업 제외({_loss_text}): {_blocked_n}종목 제외 구간 발생, "
                           f"재무 미상 {_unknown_n}종목은 유지", flush=True)
+
+            # ── 분기 적자기업 제외(v16.57) — 그 시점에 발표된 최근 분기(단일 분기) 손익이 적자인 종목을
+            # 뺀다. 재료는 분기 손익 수집분(data/quarterly-earnings, 발표일 as-of)이고 연간 필터와 같은
+            # fail-open 규칙이다(모르면 남긴다 — 수집 전 구간·상폐 종목이 통째로 사라지지 않게).
+            _qloss_mode = risk_params.get('universe_exclude_quarterly_loss_making')
+            if _qloss_mode:
+                from engine.quarterly_earnings import QUARTERLY_YEAR_FLOOR, quarterly_loss_panels
+                _q_frames = quarterly_loss_panels(processed_symbols, _qloss_mode, ext_index)
+                _q_mask, _q_known = _prefilters.profitability_mask(_q_frames)
+                _prefilter_ok_ext.append(_q_mask)
+                if exec_type == 'next_open':
+                    _q_mask = _delay_to_window(_q_mask, fill_value=True)
+                    _q_known = _delay_to_window(_q_known, fill_value=False)
+                else:
+                    _q_mask = _q_mask.iloc[_n_pre:] if _n_pre else _q_mask
+                    _q_known = _q_known.iloc[_n_pre:] if _n_pre else _q_known
+                    _q_mask.index = common_index
+                    _q_known.index = common_index
+                _q_blocked = int(sum(1 for _s in processed_symbols if not _q_mask[_s].all()))
+                _q_unknown = int(sum(1 for _s in processed_symbols if not _q_known[_s].any()))
+                ents_df &= _q_mask
+                large_cap_mask = _q_mask if large_cap_mask is None else (large_cap_mask & _q_mask)
+                self.warnings.add(rw.warning(
+                    rw.QUARTERLY_LOSS_MAKING_EXCLUDED, rw.loss_making_label(_qloss_mode), _q_blocked))
+                if _q_unknown:
+                    self.warnings.add(rw.warning(
+                        rw.QUARTERLY_LOSS_MAKING_UNKNOWN, _q_unknown, QUARTERLY_YEAR_FLOOR))
+                print(f"[BT-ENGINE] 분기 적자기업 제외({_qloss_mode}): {_q_blocked}종목 제외 구간 발생, "
+                      f"분기 손익 미상 {_q_unknown}종목은 유지", flush=True)
+
+            # ── 시가총액 하위 분위만 남기기(v16.57, '소형주만') — 위 사전 필터(거래대금·적자)를 통과한
+            # 종목 안에서 그날 시가총액 백분위 하위 X%만 남긴다. 시총을 모르는 종목은 빠진다(fail-closed,
+            # 하위 분위 제외와 같은 규칙). 업종·해외기업 제외는 이미 심볼 목록에서 빠져 있다.
+            if _cap_keep_pct and mcap is not None:
+                _keep_mask = _prefilters.keep_bottom_percentile_mask(mcap, _cap_keep_pct, _prefilter_ok_ext)
+                if exec_type == 'next_open':
+                    _keep_mask = _delay_to_window(_keep_mask, fill_value=False)
+                else:
+                    _keep_mask = _keep_mask.iloc[_n_pre:] if _n_pre else _keep_mask
+                    _keep_mask.index = common_index
+                ents_df &= _keep_mask
+                large_cap_mask = _keep_mask if large_cap_mask is None else (large_cap_mask & _keep_mask)
+                self.warnings.add(rw.warning(rw.MARKET_CAP_PERCENTILE_KEPT, f"{float(_cap_keep_pct):g}"))
 
             # 랭킹 단독 전략 후보 풀의 유동성 게이트(C4) — next_open이면 창 직전 원천과 함께 민다.
             _liq_pool = None

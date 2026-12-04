@@ -29,15 +29,27 @@ CI 가드(``scripts/check_engine_version_bump.sh`` — .github/workflows/ci.yml�
 """
 
 # ── 현재 엔진 버전 (유일 기준) ────────────────────────────────────────────────
-ENGINE_VERSION = "16.56.0"
+ENGINE_VERSION = "16.57.0"
 
 # 사람이 읽을 수 있는 한 줄 요약. 결과 배지/툴팁 등 표시용이며 값 계산엔 영향 없음.
-ENGINE_VERSION_LABEL = "v16.56.0 — 백테스트 속도: 빈자리 재실행 수렴·주문 없는 종목 칸 제외 체결"
+ENGINE_VERSION_LABEL = "v16.57.0 — 소형주만 남기기·분기 적자 제외·해외기업 제외·POR"
 
 # ── 버전 이력 ─────────────────────────────────────────────────────────────────
 # 과거 git 이력을 참고해 주요 변경 시점을 정리한 것. 정확한 커밋 단위 이력은
 # git log를, 큰 흐름은 아래 표를 참고한다.
 CHANGELOG = {
+    "16.57.0": "**소형주 멀티팩터 사전 필터 3종 + POR(MINOR, opt-in — 기존 전략 결과 불변).** 사용자 결정 2026-12-04. "
+               "① `risk.universe_market_cap_keep_bottom_pct` — 다른 사전 필터(거래대금·연간/분기 적자·시총 하위 제외)를 "
+               "통과한 종목 안에서 그날 시가총액 백분위 하위 X%만 남긴다(시총 미상=제외). "
+               "② `risk.universe_exclude_quarterly_loss_making`(net·operating·both) — 그 시점에 발표된 최근 분기(단일 분기, "
+               "결산일 기준) 손익이 적자인 종목 제외. 재료는 분기 손익 수집분(2016 사업연도~), 모르면 남긴다(fail-open). "
+               "기존 `universe_exclude_loss_making`은 최근 연간 결산 기준이다. "
+               "③ `risk.universe_exclude_foreign_companies`(china·all) — 국내 상장 해외기업 명단 "
+               "`data/kr-foreign-listings.json`(최근 사업보고서 본문의 국가명 언급 수 1위 = 주요 사업 국가, 22종목·중국 10). "
+               "④ 재무 지표 `por`(배) = 시가총액 ÷ 최근 연간 영업이익, 영업이익≤0이면 값 없음(data_resolver 런타임 계산). "
+               "⑤ (결과 변경 가능) `data_resolver._fetch_shares_outstanding`의 pykrx 대체 조회 제거 — pykrx는 import 순간 KRX 접속·로그인을 "
+               "하며 import 잠금을 쥐고(Phase1 스레드 대기), 값도 '오늘' 상장주식수 근사다. 시총 칸이 없고 네이버 조회도 실패한 종목은 "
+               "이제 시가총액 미상(후보 제외) — 종전에 pykrx가 근사하던 종목만 해당. (풀 타임아웃은 POLARS_MAX_THREADS=1 누락 탓이었다.)",
     "16.56.0": "**빈자리 채우기 재실행 수렴 판정 + 주문 없는 종목 칸 제외 체결(MINOR, 속도 — 3회차 이상 돌던 전략만 결과가 바뀐다).** v16.55.0은 참고값으로 "
                "다시 돈 뒤에도 미체결 진입이 남으면 상한(4회차)까지 전체 시뮬레이션을 반복했다. 남은 미체결이 1주 값 때문이 "
                "아니라(현금 부족 등) 또 돌려도 줄지 않는 전략은 매번 상한까지 갔다(2026-12-02 실측: KOSDAQ 1,835종목·EMA·"

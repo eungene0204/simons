@@ -521,6 +521,25 @@ class UniverseSpec(BaseModel):
             "'영업적자나 당기순손실 기업 제외'='both'. 언급 없으면 null"
         ),
     )
+    # 소형주 멀티팩터 사전 필터(엔진 v16.57).
+    market_cap_keep_bottom_percent: Optional[float] = Field(
+        default=None,
+        description=(
+            "시가총액 하위 몇 %만 대상으로 남길지 — '시가총액 하위 20%만 투자 대상'=20. "
+            "하위 X%를 빼라는 말은 market_cap_exclude_bottom_percent입니다. 언급 없으면 null"
+        ),
+    )
+    exclude_quarterly_loss_making: Optional[str] = Field(
+        default=None,
+        description=(
+            "최근 분기 적자기업을 뺄 때의 기준 — '최근 분기 적자기업 제외'='net', '분기 영업적자'='operating', "
+            "둘 다='both'. 연간·분기 구분 없는 적자는 exclude_loss_making. 언급 없으면 null"
+        ),
+    )
+    exclude_foreign_companies: Optional[str] = Field(
+        default=None,
+        description="국내 상장 해외기업 제외 — '중국기업 제외'='china', '해외기업 제외'='all'. 언급 없으면 null",
+    )
     etf_theme: Optional[str] = Field(
         default=None,
         description=(

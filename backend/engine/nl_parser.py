@@ -521,7 +521,7 @@ _FUNDAMENTAL_METRIC_ALIASES: dict[str, str] = {
 # 수집 경로(연간 재무 컬럼 ffill)에 태울 수 없어 제외한다.
 RankingComponentMetricLiteral = Literal[
     "return", "volatility", "relative_return",
-    "per", "pbr", "psr", "pcr", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
+    "per", "pbr", "psr", "pcr", "por", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
     "current_ratio", "quick_ratio", "reserve_ratio", "net_margin", "gross_margin",
     "operating_margin", "revenue_growth", "operating_income_growth", "net_income_growth",
     "market_cap", "dividend_yield", "payout_rate", "dividend_growth",
@@ -660,7 +660,7 @@ class VolatilityTarget(BaseModel):
 class FundamentalFilter(BaseModel):
     """재무 지표 필터 조건"""
     metric: Annotated[Literal[
-        "per", "pbr", "psr", "pcr", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
+        "per", "pbr", "psr", "pcr", "por", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
         "current_ratio", "quick_ratio",
         "reserve_ratio", "net_margin", "gross_margin", "operating_margin", "revenue_growth",
         "operating_income_growth", "net_income_growth", "market_cap", "trading_value",
@@ -678,6 +678,7 @@ class FundamentalFilter(BaseModel):
             "재무 지표 종류. "
             "per=주가수익비율, pbr=주가순자산비율, psr=주가매출비율, "
             "pcr=주가현금흐름비율(배, 시가총액/영업활동현금흐름, 낮을수록 저평가), "
+            "por=주가영업이익비율(배, 시가총액/최근 연간 영업이익, 영업적자면 값 없음, 낮을수록 저평가), "
             "ev_ebitda=EV/EBITDA(배, 낮을수록 저평가), "
             "ev_ebit=EV/EBIT(배, 낮을수록 저평가), "
             "roe_or_gpa=자기자본이익률(%), "
@@ -1333,7 +1334,19 @@ class ParsedStrategy(BaseModel):
     )
     universe_exclude_loss_making: Optional[str] = Field(
         default=None, pattern="^(net|operating|both)$",
-        description="적자기업 제외 기준 — net(당기순손실)·operating(영업손실)·both. 없으면 null",
+        description="최근 연간 결산 기준 적자기업 제외 — net(당기순손실)·operating(영업손실)·both. 없으면 null",
+    )
+    universe_market_cap_keep_bottom_pct: Optional[float] = Field(
+        default=None, gt=0, lt=100,
+        description="다른 사전 필터를 통과한 종목 중 시가총액 하위 X%만 남김(소형주만). 없으면 null",
+    )
+    universe_exclude_quarterly_loss_making: Optional[str] = Field(
+        default=None, pattern="^(net|operating|both)$",
+        description="최근 발표 분기 기준 적자기업 제외 — net·operating·both. 없으면 null",
+    )
+    universe_exclude_foreign_companies: Optional[str] = Field(
+        default=None, pattern="^(china|all)$",
+        description="국내 상장 해외기업 제외 — china(중국 기업)·all(해외기업 전체). 없으면 null",
     )
     max_sector_weight_pct: Optional[float] = Field(
         default=None, gt=0, le=100,
@@ -6555,7 +6568,7 @@ _ETF_FACTOR_CONFLICT_QUESTION = (
 
 # 재무 지표 → 사용자 표시 라벨(충돌 안내용).
 _FUNDAMENTAL_METRIC_LABELS: dict[str, str] = {
-    "per": "PER", "pbr": "PBR", "psr": "PSR", "pcr": "PCR", "ev_ebitda": "EV/EBITDA",
+    "per": "PER", "pbr": "PBR", "psr": "PSR", "pcr": "PCR", "por": "POR", "ev_ebitda": "EV/EBITDA",
     "roe_or_gpa": "ROE", "roa": "ROA", "debt_ratio": "부채비율",
     "current_ratio": "유동비율", "quick_ratio": "당좌비율", "reserve_ratio": "유보율",
     "net_margin": "순이익률", "gross_margin": "매출총이익률", "operating_margin": "영업이익률",

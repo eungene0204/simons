@@ -413,6 +413,53 @@ def quarterly_comparison_series(records: List[dict], item: str, mode: str, dates
     return observed.reindex(idx, method="ffill")
 
 
+def quarterly_latest_level_series(records: List[dict], item: str, dates) -> "pd.Series":
+    """그 시점에 발표된 가장 최근 분기(결산일 기준)의 단일 분기 값 as-of 시리즈(v16.57).
+
+    늦게 발표된 옛 분기가 더 최근 분기 값을 덮지 않도록 결산일이 가장 늦은 분기를 쓴다.
+    최근 분기 값이 없으면 NaN(옛 분기 값으로 메우지 않는다)."""
+    idx = pd.DatetimeIndex(pd.to_datetime(dates))
+    filings = sorted((
+        (pd.Timestamp(r["announce_date"]), pd.Timestamp(r["period_end"]), r.get(item))
+        for r in records or [] if r.get("period_end") and r.get("announce_date")
+    ), key=lambda row: (row[0], row[1]))
+    if not filings:
+        return pd.Series(float("nan"), index=idx)
+    known: Dict[pd.Timestamp, object] = {}
+    events = []
+    for announce_date, period_end, value in filings:
+        known[period_end] = value
+        latest = known[max(known)]
+        events.append((announce_date, float(latest) if latest is not None and pd.notna(latest) else float("nan")))
+    observed = pd.Series([v for _, v in events], index=pd.DatetimeIndex([d for d, _ in events]))
+    observed = observed[~observed.index.duplicated(keep="last")].sort_index()
+    return observed.reindex(idx, method="ffill")
+
+
+# 분기 적자기업 제외(v16.57)의 기준 → 분기 손익 항목.
+QUARTERLY_LOSS_ITEMS = {
+    "net": ("net_income",),
+    "operating": ("operating_income",),
+    "both": ("net_income", "operating_income"),
+}
+
+
+def quarterly_loss_panels(symbols: List[str], mode: str, dates) -> List["pd.DataFrame"]:
+    """분기 적자 판정 재료 패널 목록(항목마다 일자 × 종목). 수집분이 없는 종목은 NaN 열."""
+    if mode not in QUARTERLY_LOSS_ITEMS:
+        raise ValueError(f"분기 적자기업 제외 기준이 올바르지 않습니다: {mode}")
+    idx = pd.DatetimeIndex(pd.to_datetime(dates))
+    columns: Dict[str, Dict[str, pd.Series]] = {item: {} for item in QUARTERLY_LOSS_ITEMS[mode]}
+    for symbol in symbols:
+        records = load_quarterly_earnings(symbol)
+        if not records:
+            continue
+        for item in columns:
+            columns[item][symbol] = quarterly_latest_level_series(records, item, idx)
+    return [pd.DataFrame(data, index=idx, columns=list(symbols)).astype(float)
+            for data in columns.values()]
+
+
 def load_quarterly_earnings(symbol: str) -> Optional[List[dict]]:
     """캐시된 분기 실적. 없으면 None(수집 전과 '분기 실적이 없는 회사'를 구분하지 않는다)."""
     try:

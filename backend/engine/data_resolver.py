@@ -334,7 +334,7 @@ class DataResolver:
         return df_pl
 
     def _resolve_market_cap(self, symbol: str, df_pl: pl.DataFrame, missing: set) -> pl.DataFrame:
-        """market_cap: 상장주식수 × close로 계산 (주식수는 KRX/Naver에서 조회)."""
+        """market_cap: 상장주식수 × close로 계산 (주식수는 Naver에서 조회)."""
         if 'market_cap' not in missing:
             return df_pl
 
@@ -406,6 +406,17 @@ class DataResolver:
                 self._log("SUCCESS", f"[{symbol}] FCF 수익률 직접 계산 완료 (FCF ÷ 시가총액) ✓")
             except Exception as e:
                 self._log("ERROR", f"[{symbol}] FCF 수익률 직접 계산 실패: {e}")
+
+        # POR(v16.57) — 시가총액(억원)·연간 영업이익(ebit, 억원)으로 그 자리에서 계산한다(parquet 컬럼 없음).
+        if 'por' in missing and {'market_cap', 'ebit'} <= cols:
+            try:
+                from .fundamental_fetcher import recompute_por
+                pdf = recompute_por(df_pl.select(['market_cap', 'ebit']).to_pandas())
+                df_pl = df_pl.with_columns(pl.Series("por", pdf["por"].to_numpy()))
+                missing.discard('por')
+                self._log("SUCCESS", f"[{symbol}] POR 직접 계산 완료 (시가총액 ÷ 연간 영업이익) ✓")
+            except Exception as e:
+                self._log("ERROR", f"[{symbol}] POR 직접 계산 실패: {e}")
 
         # 자산성장률·발생액 비율(v16.25) — 총자산(자본총계×(1+부채비율/100))·순이익·영업현금흐름이 있으면
         # 그 자리에서 계산한다(정의 함수는 fundamental_fetcher — FCF 수익률과 같은 자리).
@@ -536,7 +547,7 @@ class DataResolver:
 
     @staticmethod
     def _fetch_shares_outstanding(symbol: str) -> Optional[int]:
-        """상장주식수를 KRX 또는 Naver에서 조회."""
+        """상장주식수를 Naver에서 조회(못 구하면 None)."""
         # 1순위: Naver Finance 메인페이지에서 상장주식수 파싱
         try:
             import requests
@@ -566,16 +577,7 @@ class DataResolver:
         except Exception as e:
             logger.debug("[%s] Naver shares fetch failed: %s", symbol, e)
 
-        # 2순위: pykrx
-        try:
-            from pykrx import stock as pykrx_stock
-            today = pd.Timestamp.now().strftime("%Y%m%d")
-            cap_df = pykrx_stock.get_market_cap_by_date(today, today, symbol)
-            if cap_df is not None and not cap_df.empty:
-                shares = int(cap_df.iloc[0].get("상장주식수", 0))
-                if shares > 0:
-                    return shares
-        except Exception as e:
-            logger.debug("[%s] pykrx shares fetch failed: %s", symbol, e)
-
+        # pykrx 대체 조회는 두지 않는다(2026-12-04). pykrx는 import 순간 KRX 세션 접속·로그인(요청당 최대 15초)을
+        # 하며 그동안 import 잠금을 쥐어 Phase1 스레드가 줄 선다(스택으로 확인). 조회 값도 '오늘'의 상장주식수라
+        # 과거 시총의 근사일 뿐이다. 못 구하면 시가총액 미상으로 둔다(호출부가 경고·제외).
         return None

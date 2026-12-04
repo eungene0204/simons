@@ -257,3 +257,29 @@ class TestDataResolverResolve:
 
         mock_fetch.assert_called_once_with("005930")
         assert any("펀더멘털" in l["message"] for l in logs)
+
+
+def test_shares_fetch_never_imports_pykrx(monkeypatch):
+    """네이버 조회가 실패해도 pykrx를 불러오지 않는다(2026-12-04).
+
+    pykrx는 import 순간 KRX 접속·로그인을 하며 import 잠금을 쥐어 Phase1 스레드가 줄 섰고(스택 확인),
+    값도 '오늘' 상장주식수라 과거 시총 근사에 맞지 않는다."""
+    import builtins
+    import requests
+
+    def _naver_down(*_args, **_kwargs):
+        raise requests.ConnectionError("down")
+
+    real_import = builtins.__import__
+    imported = []
+
+    def _recording_import(name, *args, **kwargs):
+        if name.split(".")[0] == "pykrx":
+            imported.append(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(requests, "get", _naver_down)
+    monkeypatch.setattr(builtins, "__import__", _recording_import)
+
+    assert DataResolver._fetch_shares_outstanding("484810") is None
+    assert imported == []

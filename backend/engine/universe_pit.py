@@ -704,6 +704,32 @@ def exclude_by_sector(symbols: list[str], sectors: list[str]) -> tuple[list[str]
     return kept, len(symbols) - len(kept)
 
 
+_FOREIGN_LISTINGS_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "kr-foreign-listings.json"
+FOREIGN_EXCLUSION_MODES = ("china", "all")
+
+
+@lru_cache(maxsize=1)
+def _load_foreign_listings() -> dict[str, str]:
+    """국내 상장 해외기업 명단 {심볼: 주요 사업 국가 코드}. 정본=data/kr-foreign-listings.json."""
+    payload = json.loads(_FOREIGN_LISTINGS_PATH.read_text(encoding="utf-8"))
+    return {row["symbol"]: row["business_country"] for row in payload["listings"]}
+
+
+def exclude_foreign_companies(symbols: list[str], mode: str) -> tuple[list[str], int]:
+    """해외기업 제외(v16.57). mode='china'=주요 사업 국가가 중국인 상장사, 'all'=명단 전체.
+
+    반환 (남은 심볼, 제외된 수). 명단에 없는 종목은 국내 기업으로 보고 남긴다."""
+    if mode not in FOREIGN_EXCLUSION_MODES:
+        raise ValueError(f"해외기업 제외 기준이 올바르지 않습니다: {mode}")
+    listings = _load_foreign_listings()
+    if mode == "china":
+        blocked = {s for s, country in listings.items() if country == "CN"}
+    else:
+        blocked = set(listings)
+    kept = [s for s in symbols if s not in blocked]
+    return kept, len(symbols) - len(kept)
+
+
 def sector_value_as_list(value) -> list[str]:
     """정규형 sector 값(None/str/list)을 항상 리스트로 펼친다(소비부 공용)."""
     if value is None:
