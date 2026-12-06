@@ -12,7 +12,7 @@ import ui_language
 
 _EN_LABELS = {
     "fundamental.per": "P/E ratio", "fundamental.pbr": "P/B ratio", "fundamental.psr": "P/S ratio",
-    "fundamental.pcr": "P/CF ratio", "fundamental.por": "P/OI ratio", "fundamental.ev_ebitda": "EV/EBITDA",
+    "fundamental.pcr": "P/CF ratio", "fundamental.por": "P/OI ratio", "fundamental.pgpr": "P/GP ratio", "fundamental.ev_ebitda": "EV/EBITDA",
     "fundamental.ev_ebit": "EV/EBIT", "fundamental.roe_or_gpa": "ROE", "fundamental.roa": "ROA",
     "fundamental.debt_ratio": "Debt ratio", "fundamental.current_ratio": "Current ratio",
     "fundamental.quick_ratio": "Quick ratio", "fundamental.reserve_ratio": "Reserve ratio",

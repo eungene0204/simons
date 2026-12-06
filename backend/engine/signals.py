@@ -18,7 +18,7 @@ from engine.indicators import timeframe_of, timeframe_column
 # eval branches are fully generic (get_col(cid) / safe_get(cid)). Single source of truth
 # for which metrics are filterable and how their badges read.
 FUNDAMENTAL_LABELS = {
-    "per": "PER", "pbr": "PBR", "psr": "PSR", "pcr": "PCR", "por": "POR",
+    "per": "PER", "pbr": "PBR", "psr": "PSR", "pcr": "PCR", "por": "POR", "pgpr": "PGPR",
     "ev_ebitda": "EV/EBITDA", "ev_ebit": "EV/EBIT",
     "roe_or_gpa": "ROE", "roa": "ROA",
     "debt_ratio": "부채비율", "current_ratio": "유동비율", "quick_ratio": "당좌비율",

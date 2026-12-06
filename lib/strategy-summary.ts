@@ -226,6 +226,7 @@ export const METRIC_LABELS: Record<string, string> = {
   psr: "PSR",
   pcr: "PCR",
   por: "POR",
+  pgpr: "PGPR",
   ev_ebitda: "EV/EBITDA",
   roe_or_gpa: "ROE",
   // 레거시 표기(백엔드 별칭 정규화 이전에 저장된 전략)도 라벨 없이 'roe >= 15'로 날것

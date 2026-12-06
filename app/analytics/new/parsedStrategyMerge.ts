@@ -981,6 +981,7 @@ const FILTER_METRIC_LABELS: Record<string, string> = {
   per: "PER",
   psr: "PSR",
   pcr: "PCR",
+  pgpr: "PGPR",
   roe: "ROE",
   roe_or_gpa: "ROE",
   roa: "ROA",

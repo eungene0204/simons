@@ -1710,6 +1710,27 @@ def recompute_por(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def recompute_pgpr(df: pd.DataFrame) -> pd.DataFrame:
+    """PGPR(배, 주가매출총이익비율) = 시가총액 ÷ 최근 연간 매출총이익 = PSR ÷ (매출총이익률/100).
+
+    엔진 v16.58. 매출총이익 = 매출액 × 매출총이익률(연간, KIS sale_totl_rate)이므로 PSR(종가 ÷ SPS,
+    폴백은 시가총액 ÷ 매출액)을 매출총이익률로 나누면 같은 가격·같은 결산 기준의 PGPR이 된다 —
+    새 수집 없이 기존 연간 칸만으로 계산한다. 매출총이익이 0 이하이거나 PSR이 비양수면 값 없음
+    (POR·PER의 적자 규칙과 같다).
+
+    주식 수 기준은 PSR을 따른다: KIS SPS는 보통주+우선주 합계로 나눈 값이라, 우선주가 있는 회사는
+    시가총액(보통주) ÷ 매출총이익보다 크게 나온다(삼성전자 2025-06 약 +15%). PSR과 같은 전략에서
+    같은 기준을 쓰고, 시가총액·DART 매출액 칸이 없는 종목·연도(매출액 칸은 2016~)도 계산하려는 선택이다."""
+    if "psr" not in df.columns or "gross_margin" not in df.columns:
+        return df
+    psr = pd.to_numeric(df["psr"], errors="coerce").astype(float)
+    gm = pd.to_numeric(df["gross_margin"], errors="coerce").astype(float)
+    valid = (psr > 0) & (gm > 0)
+    df = df.copy()
+    df["pgpr"] = (psr / (gm / 100.0)).where(valid).replace([np.inf, -np.inf], np.nan)
+    return df
+
+
 def compute_total_assets(df: pd.DataFrame) -> pd.Series:
     """총자산(원) = 자본총계(total_equity, 원) × (1 + 부채비율(debt_ratio, %)/100).
 

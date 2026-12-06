@@ -3663,6 +3663,8 @@ export const en: Record<string, string> = {
   "PCR 10배 이하": "P/CF 10x or less",
   "POR 10배 이상": "P/OI 10x or more",
   "POR 10배 이하": "P/OI 10x or less",
+  "PGPR 5배 이상": "P/GP 5x or more",
+  "PGPR 5배 이하": "P/GP 5x or less",
   "EV/EBITDA 8배 이상": "EV/EBITDA 8x or more",
   "EV/EBITDA 8배 이하": "EV/EBITDA 8x or less",
   "EV/EBIT 10배 이상": "EV/EBIT 10x or more",

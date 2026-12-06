@@ -4,6 +4,7 @@
   { "key": "psr", "label": "PSR", "unit": "배", "direction": "<=", "recommend": [1, 2, 3] },
   { "key": "pcr", "label": "PCR", "unit": "배", "direction": "<=", "recommend": [10, 15, 20] },
   { "key": "por", "label": "POR", "unit": "배", "direction": "<=", "recommend": [5, 10, 15] },
+  { "key": "pgpr", "label": "PGPR", "unit": "배", "direction": "<=", "recommend": [2, 5, 10] },
   { "key": "ev_ebitda", "label": "EV/EBITDA", "unit": "배", "direction": "<=", "recommend": [6, 8, 10] },
   { "key": "ev_ebit", "label": "EV/EBIT", "unit": "배", "direction": "<=", "recommend": [8, 10, 15] },
   { "key": "roe_or_gpa", "label": "ROE", "unit": "%", "direction": ">=", "recommend": [10, 15, 20, 25] },

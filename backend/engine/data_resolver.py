@@ -418,6 +418,17 @@ class DataResolver:
             except Exception as e:
                 self._log("ERROR", f"[{symbol}] POR 직접 계산 실패: {e}")
 
+        # PGPR(v16.58) — PSR ÷ 연간 매출총이익률로 그 자리에서 계산한다(parquet 컬럼 없음).
+        if 'pgpr' in missing and {'psr', 'gross_margin'} <= cols:
+            try:
+                from .fundamental_fetcher import recompute_pgpr
+                pdf = recompute_pgpr(df_pl.select(['psr', 'gross_margin']).to_pandas())
+                df_pl = df_pl.with_columns(pl.Series("pgpr", pdf["pgpr"].to_numpy()))
+                missing.discard('pgpr')
+                self._log("SUCCESS", f"[{symbol}] PGPR 직접 계산 완료 (PSR ÷ 매출총이익률) ✓")
+            except Exception as e:
+                self._log("ERROR", f"[{symbol}] PGPR 직접 계산 실패: {e}")
+
         # 자산성장률·발생액 비율(v16.25) — 총자산(자본총계×(1+부채비율/100))·순이익·영업현금흐름이 있으면
         # 그 자리에서 계산한다(정의 함수는 fundamental_fetcher — FCF 수익률과 같은 자리).
         if 'asset_growth' in missing and {'total_equity', 'debt_ratio', 'date'} <= cols:

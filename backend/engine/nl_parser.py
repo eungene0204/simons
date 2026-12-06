@@ -521,7 +521,7 @@ _FUNDAMENTAL_METRIC_ALIASES: dict[str, str] = {
 # 수집 경로(연간 재무 컬럼 ffill)에 태울 수 없어 제외한다.
 RankingComponentMetricLiteral = Literal[
     "return", "volatility", "relative_return",
-    "per", "pbr", "psr", "pcr", "por", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
+    "per", "pbr", "psr", "pcr", "por", "pgpr", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
     "current_ratio", "quick_ratio", "reserve_ratio", "net_margin", "gross_margin",
     "operating_margin", "revenue_growth", "operating_income_growth", "net_income_growth",
     "market_cap", "dividend_yield", "payout_rate", "dividend_growth",
@@ -660,7 +660,7 @@ class VolatilityTarget(BaseModel):
 class FundamentalFilter(BaseModel):
     """재무 지표 필터 조건"""
     metric: Annotated[Literal[
-        "per", "pbr", "psr", "pcr", "por", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
+        "per", "pbr", "psr", "pcr", "por", "pgpr", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
         "current_ratio", "quick_ratio",
         "reserve_ratio", "net_margin", "gross_margin", "operating_margin", "revenue_growth",
         "operating_income_growth", "net_income_growth", "market_cap", "trading_value",
@@ -679,6 +679,7 @@ class FundamentalFilter(BaseModel):
             "per=주가수익비율, pbr=주가순자산비율, psr=주가매출비율, "
             "pcr=주가현금흐름비율(배, 시가총액/영업활동현금흐름, 낮을수록 저평가), "
             "por=주가영업이익비율(배, 시가총액/최근 연간 영업이익, 영업적자면 값 없음, 낮을수록 저평가), "
+            "pgpr=주가매출총이익비율(배, 시가총액/최근 연간 매출총이익, 매출총이익≤0이면 값 없음, 낮을수록 저평가), "
             "ev_ebitda=EV/EBITDA(배, 낮을수록 저평가), "
             "ev_ebit=EV/EBIT(배, 낮을수록 저평가), "
             "roe_or_gpa=자기자본이익률(%), "
@@ -6568,7 +6569,7 @@ _ETF_FACTOR_CONFLICT_QUESTION = (
 
 # 재무 지표 → 사용자 표시 라벨(충돌 안내용).
 _FUNDAMENTAL_METRIC_LABELS: dict[str, str] = {
-    "per": "PER", "pbr": "PBR", "psr": "PSR", "pcr": "PCR", "por": "POR", "ev_ebitda": "EV/EBITDA",
+    "per": "PER", "pbr": "PBR", "psr": "PSR", "pcr": "PCR", "por": "POR", "pgpr": "PGPR", "ev_ebitda": "EV/EBITDA",
     "roe_or_gpa": "ROE", "roa": "ROA", "debt_ratio": "부채비율",
     "current_ratio": "유동비율", "quick_ratio": "당좌비율", "reserve_ratio": "유보율",
     "net_margin": "순이익률", "gross_margin": "매출총이익률", "operating_margin": "영업이익률",
