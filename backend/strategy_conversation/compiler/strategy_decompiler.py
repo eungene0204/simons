@@ -244,7 +244,7 @@ def decompile_strategy(parsed: ParsedStrategy) -> StrategySpec:
             # 사전 필터 확장(v16.32)도 왕복한다 — 누락되면 수정 턴마다 필터가 풀린다.
             market_cap_exclude_bottom_percent=parsed.universe_market_cap_exclude_bottom_pct,
             exclude_loss_making=parsed.universe_exclude_loss_making,
-            market_cap_keep_bottom_percent=parsed.universe_market_cap_keep_bottom_pct,
+            only_smallest_market_cap_percent=parsed.universe_market_cap_keep_bottom_pct,
             exclude_quarterly_loss_making=parsed.universe_exclude_quarterly_loss_making,
             exclude_foreign_companies=parsed.universe_exclude_foreign_companies,
             listing_from=parsed.listing_from,

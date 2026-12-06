@@ -21,7 +21,7 @@ from strategy_conversation.registry.concept_ontology import (
     ontology_prompt_sections,
 )
 
-PROMPT_VERSION = "8.26"  # 8.26: 유니버스 칸 market_cap_keep_bottom_percent·exclude_quarterly_loss_making·exclude_foreign_companies와 POR 어휘(엔진 v16.57). # 8.25: 보유 기간을 말한 단위 그대로 옮겨 적기("60d"·"3m", 환산은 models._normalize_hold_span) — 환산표 탓에 '60거래일 보유'가 63으로 끌려가던 결함(2026-11-28 실측 3/3). # 8.24: 어휘의 technical.gap 이름을 "시가 갭(당일 시가 ÷ 전일 종가)"로, technical.roc에 하루 종가 하락=period=1 설명('전일 종가 대비 당일 종가 5% 하락'이 시가 갭으로 가던 오배정, 2026-11-26). # 8.23: 어휘에 technical.market_index_return(시장 지수 N거래일 등락률, 엔진 v16.52) 노출. # 8.22: declined에 exit(매도 조건 없이 보유) 추가. # 8.21: VWAP을 미지원 목록에서 빼고 어휘에 technical.vwap(엔진 v16.48) 노출. # 8.20: 밴드폭·스퀴즈·이평선 기울기·52주 고가 비율·갭 지표 어휘(v16.50). # 8.19: backtest.volatility_breakout_k 칸 추가(변동성 돌파 거짓 미지원 수리). # 8.18: 어휘의 technical.roc에 "종목 자체 N거래일 수익률" 설명 추가(설명이 있는 시장 대비 초과수익률·랭킹으로 가던 오배정). 8.17: 오실레이터 임계 비교 목록에 technical.disparity(이격도) 추가. 8.16: 배수 없는 거래량 급증=volume_ratio(value=null, 되묻기), volume_spike(OBV)는 OBV 명시 때만. 8.15: "N거래일 지나면 매도"=hold_period_days(최소 보유로 읽던 오배정). 8.14: EMA 한 선 이탈 청산 예시(진입 EMA 쌍 복사 방지). 8.13: 코치의 직전 질문을 수정 턴 문맥으로 전달
+PROMPT_VERSION = "8.27"  # 8.27: 하위 X%만 남기기 칸 이름을 only_smallest_market_cap_percent로 바꾸고 형태·규칙에서 market_cap_top_n 옆으로 옮김 — 이름이 닮은 market_cap_exclude_bottom_percent(제외)로 3/3 오배정(2026-12-06 실측). # 8.26: 유니버스 칸 only_smallest_market_cap_percent·exclude_quarterly_loss_making·exclude_foreign_companies와 POR 어휘(엔진 v16.57). # 8.25: 보유 기간을 말한 단위 그대로 옮겨 적기("60d"·"3m", 환산은 models._normalize_hold_span) — 환산표 탓에 '60거래일 보유'가 63으로 끌려가던 결함(2026-11-28 실측 3/3). # 8.24: 어휘의 technical.gap 이름을 "시가 갭(당일 시가 ÷ 전일 종가)"로, technical.roc에 하루 종가 하락=period=1 설명('전일 종가 대비 당일 종가 5% 하락'이 시가 갭으로 가던 오배정, 2026-11-26). # 8.23: 어휘에 technical.market_index_return(시장 지수 N거래일 등락률, 엔진 v16.52) 노출. # 8.22: declined에 exit(매도 조건 없이 보유) 추가. # 8.21: VWAP을 미지원 목록에서 빼고 어휘에 technical.vwap(엔진 v16.48) 노출. # 8.20: 밴드폭·스퀴즈·이평선 기울기·52주 고가 비율·갭 지표 어휘(v16.50). # 8.19: backtest.volatility_breakout_k 칸 추가(변동성 돌파 거짓 미지원 수리). # 8.18: 어휘의 technical.roc에 "종목 자체 N거래일 수익률" 설명 추가(설명이 있는 시장 대비 초과수익률·랭킹으로 가던 오배정). 8.17: 오실레이터 임계 비교 목록에 technical.disparity(이격도) 추가. 8.16: 배수 없는 거래량 급증=volume_ratio(value=null, 되묻기), volume_spike(OBV)는 OBV 명시 때만. 8.15: "N거래일 지나면 매도"=hold_period_days(최소 보유로 읽던 오배정). 8.14: EMA 한 선 이탈 청산 예시(진입 EMA 쌍 복사 방지). 8.13: 코치의 직전 질문을 수정 턴 문맥으로 전달
 
 # status·missing_fields·assumptions는 형태에서 뺐다 — 셋 다 파이프라인이 읽지 않는
 # 죽은 출력 채널이다(2026-07-30 확인). 상태와 누락 필드는 validation/pipeline.py가
@@ -36,10 +36,11 @@ _OUTPUT_SHAPE = {
         # 나와 전체 ETF 1,384종목 전략이 됐다(규칙 6-1을 적어도 형태에 키가 없으면 안 채운다).
         "universe": {"markets": ["KOSPI", "KOSDAQ"], "sectors": [], "exclude_sectors": [],
                      "symbols": [], "etf_theme": None, "new_listing_only": False,
-                     "market_cap_top_n": None, "liquidity_exclude_bottom_percent": None,
+                     "market_cap_top_n": None, "only_smallest_market_cap_percent": None,
+                     "liquidity_exclude_bottom_percent": None,
                      "liquidity_lookback_days": None,
                      "market_cap_exclude_bottom_percent": None, "exclude_loss_making": None,
-                     "market_cap_keep_bottom_percent": None, "exclude_quarterly_loss_making": None,
+                     "exclude_quarterly_loss_making": None,
                      "exclude_foreign_companies": None,
                      "listing_from": None, "listing_to": None},
         "entry_conditions": [
@@ -561,7 +562,7 @@ NON_STRATEGY_REQUEST(전략과 무관)
    portfolio.selection_count=10을 함께 적습니다. '상위 100종목 중 10종목 보유'는 각각 100과 10입니다.
    후보 범위만 말했을 때 보유 수를 추측하지 마세요.
    **대상을 규모·유동성으로 좁히는 말**은 조건이 아니라 유니버스 칸입니다 —
-   '시가총액 상위 N종목 중'→universe.market_cap_top_n=N, '최근 N일 평균 거래대금 하위 X%를 제외'→
+   '시가총액 상위 N종목 중'→universe.market_cap_top_n=N, '시가총액 하위 X% 종목 중'·'하위 X%만'→universe.only_smallest_market_cap_percent=X, '최근 N일 평균 거래대금 하위 X%를 제외'→
    universe.liquidity_exclude_bottom_percent=X·universe.liquidity_lookback_days=N.
    반면 '거래가 너무 없는 종목 제외'처럼 **제외 기준의 숫자가 없는** 말은 수치를
    지어내거나 clarification_questions에만 쓰지 마세요. entry_conditions에
@@ -571,7 +572,7 @@ NON_STRATEGY_REQUEST(전략과 무관)
    (코스피200·코스닥150처럼 **지수 이름**을 말한 것은 markets입니다. unsupported_features에 넣지 않습니다.)
 6-6. '시가총액 하위 X% 제외'·'소형주 하위 X%는 빼고'→universe.market_cap_exclude_bottom_percent=X,
    '적자기업 제외'→universe.exclude_loss_making="net"('영업적자'는 "operating", 둘 다면 "both").
-   '시가총액 하위 X%만 대상'→universe.market_cap_keep_bottom_percent=X, '최근 분기 적자 제외'→universe.exclude_quarterly_loss_making(기준은 위와 같음), '중국기업 제외'→universe.exclude_foreign_companies="china"('해외기업 제외'는 "all").
+   '최근 분기 적자 제외'→universe.exclude_quarterly_loss_making(기준은 위와 같음), '중국기업 제외'→universe.exclude_foreign_companies="china"('해외기업 제외'는 "all").
 7. rebalance_frequency는 {"/".join(SUPPORTED_REBALANCE_FREQUENCIES)} 중 하나 또는 null.
    rebalance_method는 "종목 교체"=reconstitute / "비중만 조정"=weights_only 또는 null(미언급).
 7-1. portfolio.weighting: '동일 비중'="equal" / '변동성 역비중'·'변동성이 낮을수록 더 많이'="inverse_volatility" /

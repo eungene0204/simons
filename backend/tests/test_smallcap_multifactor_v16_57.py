@@ -135,7 +135,7 @@ def test_por_is_a_lower_is_better_valuation_factor():
 
 def test_filters_reach_engine_request_and_round_trip():
     parsed, report = _compile(universe={
-        "market_cap_keep_bottom_percent": 20,
+        "only_smallest_market_cap_percent": 20,
         "exclude_quarterly_loss_making": "net",
         "exclude_loss_making": "net",
         "exclude_foreign_companies": "china",
@@ -153,7 +153,7 @@ def test_filters_reach_engine_request_and_round_trip():
         assert dsl[key] == value
         assert risk[key] == value
     universe = decompile_strategy(parsed).universe
-    assert universe.market_cap_keep_bottom_percent == 20
+    assert universe.only_smallest_market_cap_percent == 20
     assert universe.exclude_quarterly_loss_making == "net"
     assert universe.exclude_foreign_companies == "china"
 
@@ -184,7 +184,7 @@ def test_por_reaches_composite_ranking():
 
 def test_unknown_values_are_reported_not_guessed():
     parsed, report = _compile(universe={
-        "market_cap_keep_bottom_percent": 120,
+        "only_smallest_market_cap_percent": 120,
         "exclude_quarterly_loss_making": "yes",
         "exclude_foreign_companies": "japan",
     })
@@ -201,3 +201,15 @@ def test_etf_universe_cannot_exclude_foreign_companies():
 
     assert parsed.universe_exclude_foreign_companies is None
     assert any("해외기업" in item for item in report.unsupported_features)
+
+
+def test_keep_bottom_key_sits_beside_top_n_not_beside_exclude_bottom():
+    """'시가총액 하위 20% 종목 중'이 하위 20% '제외' 칸으로 들어가던 오배정(2026-12-06 실측 3/3,
+    정반대 전략)의 수리를 고정한다 — 칸 이름이 제외 칸과 닮지 않고, 형태에서 '상위 N종목 중' 칸 바로 뒤에 둔다."""
+    from strategy_conversation.interpreter.prompts import _OUTPUT_SHAPE
+
+    keys = list(_OUTPUT_SHAPE["strategy"]["universe"])
+    key = "only_smallest_market_cap_percent"
+
+    assert keys[keys.index("market_cap_top_n") + 1] == key
+    assert "exclude" not in key and "bottom" not in key

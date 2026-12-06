@@ -973,11 +973,11 @@ def validate_capability(intent: StrategyIntent, universe_findings=None) -> Tuple
     # 값이 정해진 기준 밖이면 임의로 고쳐 확정하지 않고 미지원으로 알린다(위 적자기업 제외와 같은 계약).
     _stock_kr = not (_us_markets or (_en_region and not strategy.universe.markets)
                      or "ETF" in strategy.universe.markets)
-    if strategy.universe.market_cap_keep_bottom_percent is not None:
-        pct = strategy.universe.market_cap_keep_bottom_percent
+    if strategy.universe.only_smallest_market_cap_percent is not None:
+        pct = strategy.universe.only_smallest_market_cap_percent
         if not (0 < float(pct) < 100):
             unsupported.append(f"시가총액 하위 {pct:g}%만 남기기")
-            strategy.universe.market_cap_keep_bottom_percent = None
+            strategy.universe.only_smallest_market_cap_percent = None
     if strategy.universe.exclude_quarterly_loss_making is not None:
         mode = str(strategy.universe.exclude_quarterly_loss_making).strip().lower()
         if mode not in ("net", "operating", "both"):

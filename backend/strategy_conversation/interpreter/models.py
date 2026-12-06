@@ -522,7 +522,7 @@ class UniverseSpec(BaseModel):
         ),
     )
     # 소형주 멀티팩터 사전 필터(엔진 v16.57).
-    market_cap_keep_bottom_percent: Optional[float] = Field(
+    only_smallest_market_cap_percent: Optional[float] = Field(
         default=None,
         description=(
             "시가총액 하위 몇 %만 대상으로 남길지 — '시가총액 하위 20%만 투자 대상'=20. "
