@@ -341,13 +341,14 @@ def _readjust_new_corporate_actions(df_combined: pl.DataFrame, symbol: str, last
 
 
 def _raw_closes_for_new_rows(symbol: str, df_new_pd: pd.DataFrame, last_date, old_raw_at_last,
-                             fetch_raw=None) -> list:
+                             fetch_kis=None) -> list:
     """새 봉의 실제 종가(raw_close, 원, v16.60). pykrx close는 수정주가라 그대로 쓸 수 없다.
 
     - 마지막 저장일(last_date) 행: 이미 저장된 값을 그대로 둔다(덮지 않는다).
     - 새 날짜가 하루뿐이면 그 봉은 조회 시점의 최신 봉이라 수정 계수가 1 → close가 곧 실제 종가.
     - 새 날짜가 여럿이면(동기화를 건너뛴 날) 그 사이 기업 행위로 앞 봉이 조정됐을 수 있어
-      KIS 원주가(FID_ORG_ADJ_PRC=1)로 받는다. 못 받은 날은 값 없음(필터는 그 날 종목을 뺀다).
+      close × KIS 수정 배수(원주가÷수정주가)로 구한다(백필과 같은 방식 — KIS 종가 자체는 KRX와
+      다를 수 있어 배수만 쓴다). 못 구한 날은 값 없음(필터는 그 날 종목을 뺀다).
     """
     dates = pd.to_datetime(df_new_pd["date"])
     cutoff = pd.Timestamp(last_date)
@@ -357,12 +358,14 @@ def _raw_closes_for_new_rows(symbol: str, df_new_pd: pd.DataFrame, last_date, ol
         raw = {dates[new_mask].iloc[0].strftime("%Y%m%d"): float(df_new_pd.loc[new_mask, "close"].iloc[0])}
     elif new_mask.sum() > 1:
         try:
-            if fetch_raw is None:
-                from backend.scripts.resync_kis_adjusted import _fetch_window
-                fetch_raw = lambda s, a, b: _fetch_window(s, a, b, adjusted=False)  # noqa: E731
-            from backend.scripts.backfill_raw_close import collect_raw_closes
-            raw = collect_raw_closes(symbol, dates[new_mask].min().strftime("%Y%m%d"),
-                                     dates.max().strftime("%Y%m%d"), fetch_raw)
+            if fetch_kis is None:
+                from backend.scripts.resync_kis_adjusted import _fetch_window as fetch_kis
+            from backend.scripts.backfill_raw_close import kis_raw_and_ratio, raw_closes_on_close_basis
+            kis = kis_raw_and_ratio(symbol, dates[new_mask].min().strftime("%Y%m%d"),
+                                    dates.max().strftime("%Y%m%d"),
+                                    lambda s, a, b, adj: fetch_kis(s, a, b, adjusted=adj))
+            days = [d.strftime("%Y%m%d") for d in dates[new_mask]]
+            raw, _ = raw_closes_on_close_basis(days, df_new_pd.loc[new_mask, "close"].tolist(), kis)
         except Exception as e:  # noqa: BLE001 — 실제 종가를 못 받아도 가격 갱신은 막지 않는다
             print(f"[WARNING] raw close unavailable for {symbol}: {e}")
     out = []

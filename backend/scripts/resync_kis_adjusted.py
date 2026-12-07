@@ -74,11 +74,14 @@ def _get_token() -> str:
     return tok
 
 
+_HTTP = requests.Session()   # 연결 재사용 — 호출마다 새 TLS 연결을 맺으면 해외 박스에서 ~1초/회(2026-12-07 실측)
+
+
 def _fetch_window(sym: str, d0: str, d1: str, adjusted: bool = True) -> list[dict]:
     """Most-recent ≤100 daily rows within [d0, d1] — adjusted(수정주가) or raw(원주가)."""
     for attempt in range(4):
         try:
-            r = requests.get(
+            r = _HTTP.get(
                 f"{_KIS}{_CHART}",
                 headers={"authorization": f"Bearer {_get_token()}", "appkey": _AK, "appsecret": _SK,
                          "tr_id": "FHKST03010100", "custtype": "P"},

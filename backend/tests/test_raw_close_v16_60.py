@@ -20,7 +20,11 @@ import pytest
 
 from engine.data_resolver import DataResolver
 from engine.nl_parser import FundamentalFilter
-from scripts.backfill_raw_close import collect_raw_closes, merge_raw_close
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from scripts.backfill_raw_close import (collect_raw_closes, kis_raw_and_ratio, merge_raw_close,
+                                        raw_closes_on_close_basis, seconds_to_resume)
 from strategy_conversation.compiler.strategy_compiler import compile_partial
 from strategy_conversation.interpreter.models import StrategyIntent
 from strategy_conversation.registry.concept_ontology import natural_ranking_direction
@@ -69,6 +73,45 @@ def test_merge_fills_only_empty_cells():
     assert out["close"].to_list() == df["close"].to_list()             # 수정주가는 건드리지 않는다
 
 
+def test_value_is_close_times_kis_adjustment_ratio_not_kis_close():
+    """2026-12-07 실측: KIS 종가가 KRX와 달랐다(12-04 KRX 190,900 / KIS 188,800) — 배수만 쓴다."""
+    def fetch(sym, d0, d1, adjusted):
+        return [{"stck_bsop_date": "20261204", "stck_clpr": "188800"},
+                {"stck_bsop_date": "20180430", "stck_clpr": "53000" if adjusted else "2650000"}]
+
+    kis = kis_raw_and_ratio("005930", "20180101", "20261204", fetch)
+    raw, rejected = raw_closes_on_close_basis(["20180430", "20261204"], [53000.0, 190900.0], kis)
+
+    assert raw == {"20180430": 2650000.0, "20261204": 190900.0}   # 분할 전=50배, 최근=KRX 종가 그대로
+    assert rejected == 0
+
+
+def test_value_far_from_kis_raw_is_left_empty():
+    """parquet과 KIS의 수정 기준이 다른 날(예: parquet이 아직 분할 미반영) — 지어내지 않는다."""
+    kis = {"20240105": (2650000.0, 50.0)}
+
+    raw, rejected = raw_closes_on_close_basis(["20240105"], [2650000.0], kis)   # 이미 원주가 기준 close
+
+    assert raw == {} and rejected == 1
+
+
+def test_overwrite_recomputes_whole_column_and_clears_unresolved_days():
+    df = pl.DataFrame({"date": pd.to_datetime(["2026-12-04", "2026-12-05"]),
+                       "close": [190900.0, 191000.0], "raw_close": [188800.0, 189000.0]})
+
+    out, changed = merge_raw_close(df, {"20261204": 190900.0}, overwrite=True)
+
+    assert out["raw_close"].to_list() == [190900.0, None] and changed == 2   # 옛 KIS 종가를 남기지 않는다
+
+
+def test_pauses_around_daily_sync_window():
+    kst = ZoneInfo("Asia/Seoul")
+
+    assert seconds_to_resume(datetime(2026, 12, 7, 20, 39, tzinfo=kst)) == 0
+    assert seconds_to_resume(datetime(2026, 12, 7, 21, 30, tzinfo=kst)) == 2 * 3600
+    assert seconds_to_resume(datetime(2026, 12, 7, 23, 30, tzinfo=kst)) == 0
+
+
 def test_merge_adds_column_when_absent():
     df = pl.DataFrame({"date": pd.to_datetime(["2024-01-04"]), "close": [53000.0]})
 
@@ -100,24 +143,24 @@ def test_single_new_day_uses_its_close_and_keeps_stored_last_day(sync_data):
 
     out = sync_data._raw_closes_for_new_rows(
         "005930", _new_rows(["2026-12-04", "2026-12-07"], [50000.0, 51000.0]),
-        pd.Timestamp("2026-12-04"), 2500000.0, fetch_raw=never)
+        pd.Timestamp("2026-12-04"), 2500000.0, fetch_kis=never)
 
     assert out == [2500000.0, 51000.0]
 
 
-def test_several_new_days_take_kis_raw_prices(sync_data):
+def test_several_new_days_use_close_times_kis_adjustment_ratio(sync_data):
     calls = []
 
-    def fetch(sym, d0, d1):
-        calls.append((sym, d0, d1))
-        return [{"stck_bsop_date": "20261207", "stck_clpr": "51000"},
-                {"stck_bsop_date": "20261205", "stck_clpr": "2550000"}]   # 그 사이 분할 — 수정 close와 다름
+    def fetch(sym, d0, d1, adjusted):
+        calls.append((sym, d0, d1, adjusted))
+        return [{"stck_bsop_date": "20261207", "stck_clpr": "50800"},       # KIS 종가는 KRX와 조금 다름
+                {"stck_bsop_date": "20261205", "stck_clpr": "51000" if adjusted else "2550000"}]   # 그 사이 분할
 
     out = sync_data._raw_closes_for_new_rows(
         "005930", _new_rows(["2026-12-04", "2026-12-05", "2026-12-07"], [50000.0, 51000.0, 51000.0]),
-        pd.Timestamp("2026-12-04"), None, fetch_raw=fetch)
+        pd.Timestamp("2026-12-04"), None, fetch_kis=fetch)
 
-    assert calls == [("005930", "20261205", "20261207")]
+    assert {c[:3] for c in calls} == {("005930", "20261205", "20261207")}
     assert out == [None, 2550000.0, 51000.0]
 
 
