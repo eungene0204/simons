@@ -2276,6 +2276,24 @@ class BacktestEngine:
                 print(f"[BT-ENGINE] 분기 적자기업 제외({_qloss_mode}): {_q_blocked}종목 제외 구간 발생, "
                       f"분기 손익 미상 {_q_unknown}종목은 유지", flush=True)
 
+            # ── 관리종목 제외(v16.59) — 그날 관리종목으로 지정돼 있던 종목을 뺀다. 재료는 KIND 지정·해제
+            # 공시로 만든 종목별 구간(data/kr-administrative-issues.json, 적용 시작일 기준)이다.
+            if risk_params.get('universe_exclude_administrative_issues'):
+                from engine import administrative_issues as _admin
+                _adm_mask = _admin.allowed_panel(processed_symbols, ext_index)
+                _prefilter_ok_ext.append(_adm_mask)
+                if exec_type == 'next_open':
+                    _adm_mask = _delay_to_window(_adm_mask, fill_value=True)
+                else:
+                    _adm_mask = _adm_mask.iloc[_n_pre:] if _n_pre else _adm_mask
+                    _adm_mask.index = common_index
+                _adm_blocked = int(sum(1 for _s in processed_symbols if not _adm_mask[_s].all()))
+                ents_df &= _adm_mask
+                large_cap_mask = _adm_mask if large_cap_mask is None else (large_cap_mask & _adm_mask)
+                self.warnings.add(rw.warning(
+                    rw.ADMINISTRATIVE_ISSUES_EXCLUDED, _admin.history_start(), _adm_blocked))
+                print(f"[BT-ENGINE] 관리종목 제외: {_adm_blocked}종목 지정 구간 발생", flush=True)
+
             # ── 시가총액 하위 분위만 남기기(v16.57, '소형주만') — 위 사전 필터(거래대금·적자)를 통과한
             # 종목 안에서 그날 시가총액 백분위 하위 X%만 남긴다. 시총을 모르는 종목은 빠진다(fail-closed,
             # 하위 분위 제외와 같은 규칙). 업종·해외기업 제외는 이미 심볼 목록에서 빠져 있다.

@@ -247,6 +247,7 @@ def decompile_strategy(parsed: ParsedStrategy) -> StrategySpec:
             only_smallest_market_cap_percent=parsed.universe_market_cap_keep_bottom_pct,
             exclude_quarterly_loss_making=parsed.universe_exclude_quarterly_loss_making,
             exclude_foreign_companies=parsed.universe_exclude_foreign_companies,
+            exclude_administrative_issues=parsed.universe_exclude_administrative_issues,
             listing_from=parsed.listing_from,
             listing_to=parsed.listing_to,
         ),

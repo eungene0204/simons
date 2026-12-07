@@ -95,6 +95,8 @@ class RiskManagement(BaseModel):
     universe_market_cap_keep_bottom_pct: Optional[float] = None
     universe_exclude_quarterly_loss_making: Optional[str] = None
     universe_exclude_foreign_companies: Optional[str] = None
+    # 관리종목 제외(v16.59): 그날 관리종목으로 지정돼 있던 종목을 후보에서 뺀다(KIND 지정·해제 공시 이력).
+    universe_exclude_administrative_issues: Optional[bool] = None
     # 비중 방식: 'equal'(동일 비중) | 'inverse_volatility'(변동성 역비중, v16.14 — 1/σ(N일)에 비례).
     # v16.28: market_cap(시총가중) | min_variance | risk_parity(ERC) | max_sharpe | min_cvar | fixed(고정 배분).
     allocation_type: Optional[str] = "equal"

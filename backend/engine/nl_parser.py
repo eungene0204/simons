@@ -1349,6 +1349,10 @@ class ParsedStrategy(BaseModel):
         default=None, pattern="^(china|all)$",
         description="국내 상장 해외기업 제외 — china(중국 기업)·all(해외기업 전체). 없으면 null",
     )
+    universe_exclude_administrative_issues: Optional[bool] = Field(
+        default=None,
+        description="그 시점에 관리종목으로 지정돼 있던 종목 제외(시점별, KIND 지정·해제 공시). 없으면 null",
+    )
     max_sector_weight_pct: Optional[float] = Field(
         default=None, gt=0, le=100,
         description=(

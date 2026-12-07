@@ -791,6 +791,8 @@ def _build_parsed(strategy, buckets: dict, user_input: str) -> ParsedStrategy:
         universe_market_cap_keep_bottom_pct=strategy.universe.only_smallest_market_cap_percent,
         universe_exclude_quarterly_loss_making=strategy.universe.exclude_quarterly_loss_making,
         universe_exclude_foreign_companies=strategy.universe.exclude_foreign_companies,
+        # 관리종목 제외(v16.59) — 말하지 않았거나 false면 None(정본 DSL에 키 없음, 기존 해시 불변).
+        universe_exclude_administrative_issues=True if strategy.universe.exclude_administrative_issues else None,
         listing_from=listing_from,
         listing_to=listing_to,
         fundamental_filters=buckets["fundamental_filters"],

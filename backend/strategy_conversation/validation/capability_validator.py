@@ -998,6 +998,10 @@ def validate_capability(intent: StrategyIntent, universe_findings=None) -> Tuple
             strategy.universe.exclude_foreign_companies = None
         else:
             strategy.universe.exclude_foreign_companies = mode
+    if strategy.universe.exclude_administrative_issues is not None and not _stock_kr:
+        if strategy.universe.exclude_administrative_issues:   # false(제외 안 함)는 알릴 것이 없다
+            unsupported.append("한국 주식이 아닌 유니버스의 관리종목 제외")
+        strategy.universe.exclude_administrative_issues = None
 
     # 포트폴리오 기능
     if strategy.portfolio.weighting is not None:

@@ -164,6 +164,9 @@ export function buildFilters(ctx: SectionCtx): void {
   if (foreign === "china" || foreign === "all") {
     prefilters.push({ key: "foreign", label: foreign === "china" ? t("중국 기업 제외") : t("해외기업 제외"), rows: [] });
   }
+  if (r.universe_exclude_administrative_issues === true) {
+    prefilters.push({ key: "administrative", label: t("관리종목 제외"), rows: [] });
+  }
   const mcapKeep = num(r.universe_market_cap_keep_bottom_pct);
   if (mcapKeep !== null) prefilters.push({ key: "mcap_keep", label: t("필터 통과 종목 중 시가총액 하위 {0}%만", mcapKeep), rows: [row(t("남기는 비율"), `${mcapKeep}%`)] });
   if (filters.length === 0 && prefilters.length === 0) return;

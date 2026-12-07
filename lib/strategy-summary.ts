@@ -130,6 +130,7 @@ export interface ParsedSummary {
   universe_market_cap_keep_bottom_pct?: number | null;
   universe_exclude_quarterly_loss_making?: string | null;
   universe_exclude_foreign_companies?: string | null;
+  universe_exclude_administrative_issues?: boolean | null;
   universe_liquidity_lookback_days?: number | null;
   ranking_entry_delay_days?: number | null;
   ranking_expiry_days?: number | null;
@@ -1205,6 +1206,7 @@ export function formatUniverseFilterLabels(parsed: {
   universe_market_cap_keep_bottom_pct?: number | null;
   universe_exclude_quarterly_loss_making?: string | null;
   universe_exclude_foreign_companies?: string | null;
+  universe_exclude_administrative_issues?: boolean | null;
 }): string[] {
   const labels: string[] = [];
   if (parsed.universe_market_cap_top_n != null) {
@@ -1230,6 +1232,7 @@ export function formatUniverseFilterLabels(parsed: {
   const foreignMode = parsed.universe_exclude_foreign_companies;
   if (foreignMode === "china") labels.push(t("중국 기업 제외"));
   else if (foreignMode === "all") labels.push(t("해외기업 제외"));
+  if (parsed.universe_exclude_administrative_issues) labels.push(t("관리종목 제외"));
   // 시가총액 하위 분위만 남기기는 다른 필터를 통과한 종목 안에서 판정하므로 맨 끝에 둔다.
   if (parsed.universe_market_cap_keep_bottom_pct != null) {
     labels.push(t("필터 통과 종목 중 시가총액 하위 {0}%만", parsed.universe_market_cap_keep_bottom_pct));

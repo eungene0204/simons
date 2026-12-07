@@ -540,6 +540,11 @@ class UniverseSpec(BaseModel):
         default=None,
         description="국내 상장 해외기업 제외 — '중국기업 제외'='china', '해외기업 제외'='all'. 언급 없으면 null",
     )
+    # 관리종목 제외(엔진 v16.59).
+    exclude_administrative_issues: Optional[bool] = Field(
+        default=None,
+        description="그 시점에 관리종목으로 지정돼 있던 종목 제외 — '관리종목 제외'=true. 언급 없으면 null",
+    )
     etf_theme: Optional[str] = Field(
         default=None,
         description=(
