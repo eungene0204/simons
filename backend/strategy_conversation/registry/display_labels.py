@@ -24,6 +24,7 @@ _EN_LABELS = {
     "fundamental.ebitda_growth": "EBITDA growth",
     "fundamental.ocf_growth": "Operating cash flow growth",
     "fundamental.fcf_growth": "Free cash flow growth", "fundamental.market_cap": "Market cap",
+    "fundamental.raw_close": "Share price (actual close)",
     "fundamental.roic": "ROIC", "fundamental.fcf_margin": "FCF margin",
     "fundamental.fcf_yield": "FCF yield",
     "fundamental.dividend_streak_years": "Consecutive dividend years",

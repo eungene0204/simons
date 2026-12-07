@@ -185,6 +185,11 @@ _SPECS: Tuple[IndicatorSpec, ...] = (
                  notes="잉여현금흐름(영업현금흐름−CAPEX, 최근 연간 결산) ÷ 시가총액(일별). "
                        "'잉여현금흐름수익률'·'FCF Yield'가 이것. 'FCF 마진'(매출 대비)·'FCF 증가율'과 다른 지표"),
     _fundamental("market_cap", "시가총액", "size", "억원", recommended=5000, value_range=(0, 10_000_000)),
+    # v16.60 — 그날 실제로 거래된 종가(원). 차트·수익률 계산의 종가는 분할·병합을 소급 조정한
+    # 수정주가라 과거 가격 수준과 다르다(KIS 원주가를 별도 칸 raw_close에 싣는다).
+    _fundamental("raw_close", "주가(실제 종가)", "size", "원", recommended=1000, value_range=(0, 10_000_000),
+                 notes="그날 실제로 거래된 종가(원, 수정주가 아님). '주가 1,000원 이상'·'동전주 제외'처럼 "
+                       "**주가 수준**을 원 단위로 거르는 조건이 이것. 주가의 오르내림(수익률·이평선)과 다른 지표"),
     _fundamental("trading_value", "일평균거래대금", "liquidity", "억원", recommended=10, value_range=(0, 1_000_000),
                  notes="유동성 스크리닝용 기본값. '거래대금 N억 이상 종목만/으로 거른' 처럼 "
                        "**종목 선정 기준**이면 technical.trading_value가 아니라 이것. "
@@ -643,6 +648,7 @@ _ALIASES: Dict[str, str] = {
     "operatingcashflowgrowth": "fundamental.ocf_growth",
     "잉여현금흐름증가율": "fundamental.fcf_growth", "fcf_growth": "fundamental.fcf_growth",
     "시가총액": "fundamental.market_cap", "market_cap": "fundamental.market_cap",
+    "raw_close": "fundamental.raw_close", "실제 종가": "fundamental.raw_close",
     "거래대금": "fundamental.trading_value", "trading_value": "fundamental.trading_value",
     "배당수익률": "fundamental.dividend_yield", "dividend_yield": "fundamental.dividend_yield",
     "배당성향": "fundamental.payout_rate", "payout_rate": "fundamental.payout_rate",

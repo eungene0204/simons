@@ -524,7 +524,7 @@ RankingComponentMetricLiteral = Literal[
     "per", "pbr", "psr", "pcr", "por", "pgpr", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
     "current_ratio", "quick_ratio", "reserve_ratio", "net_margin", "gross_margin",
     "operating_margin", "revenue_growth", "operating_income_growth", "net_income_growth",
-    "market_cap", "dividend_yield", "payout_rate", "dividend_growth",
+    "market_cap", "raw_close", "dividend_yield", "payout_rate", "dividend_growth",
     "eps_growth", "ebitda_growth", "ocf_growth", "fcf_growth", "eps", "ebit", "net_income",
     "owner_net_income",
     "operating_cf_amount", "investing_cf_amount", "financing_cf_amount",
@@ -663,7 +663,7 @@ class FundamentalFilter(BaseModel):
         "per", "pbr", "psr", "pcr", "por", "pgpr", "ev_ebitda", "ev_ebit", "roe_or_gpa", "roa", "debt_ratio",
         "current_ratio", "quick_ratio",
         "reserve_ratio", "net_margin", "gross_margin", "operating_margin", "revenue_growth",
-        "operating_income_growth", "net_income_growth", "market_cap", "trading_value",
+        "operating_income_growth", "net_income_growth", "market_cap", "raw_close", "trading_value",
         "dividend_yield", "payout_rate", "dividend_growth",
         "eps_growth", "ebitda_growth", "ocf_growth", "fcf_growth", "eps", "ebit",
         "net_income", "owner_net_income",
@@ -687,7 +687,8 @@ class FundamentalFilter(BaseModel):
             "quick_ratio=당좌비율(%), reserve_ratio=유보율(%), net_margin=순이익률(%), "
             "gross_margin=매출총이익률(%), operating_margin=영업이익률(%), revenue_growth=매출액증가율(%), "
             "operating_income_growth=영업이익증가율(%), net_income_growth=순이익증가율(%), "
-            "market_cap=시가총액(억원), trading_value=일평균거래대금(억원), "
+            "market_cap=시가총액(억원), raw_close=그날 실제 종가(원, 수정주가 아님), "
+            "trading_value=일평균거래대금(억원), "
             "dividend_yield=배당수익률(%, 높을수록 고배당), payout_rate=배당성향(%), "
             "dividend_growth=배당성장률(%, 전년 대비 주당배당 증가율), "
             "eps_growth=EPS증가율(%), ebitda_growth=EBITDA증가율(%), "
@@ -6578,7 +6579,7 @@ _FUNDAMENTAL_METRIC_LABELS: dict[str, str] = {
     "current_ratio": "유동비율", "quick_ratio": "당좌비율", "reserve_ratio": "유보율",
     "net_margin": "순이익률", "gross_margin": "매출총이익률", "operating_margin": "영업이익률",
     "revenue_growth": "매출액증가율", "operating_income_growth": "영업이익증가율",
-    "net_income_growth": "순이익증가율", "market_cap": "시가총액",
+    "net_income_growth": "순이익증가율", "market_cap": "시가총액", "raw_close": "실제 종가",
     "dividend_yield": "배당수익률", "payout_rate": "배당성향", "dividend_growth": "배당성장률",
     "fcf_yield": "FCF 수익률", "dividend_streak_years": "연속 배당 연수",
     "asset_growth": "자산성장률", "accruals_ratio": "발생액 비율", "f_score": "F-score",

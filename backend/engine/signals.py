@@ -26,6 +26,8 @@ FUNDAMENTAL_LABELS = {
     "operating_margin": "영업이익률",
     "revenue_growth": "매출액증가율", "operating_income_growth": "영업이익증가율",
     "net_income_growth": "순이익증가율", "market_cap": "시가총액",
+    # v16.60 — 그날 실제로 거래된 종가(원, KIS 원주가 raw_close 칸). 수정주가 close와 다르다.
+    "raw_close": "실제 종가",
     "dividend_yield": "배당수익률", "payout_rate": "배당성향",
     "dividend_growth": "배당성장률",
     "eps_growth": "EPS증가율", "ebitda_growth": "EBITDA증가율",

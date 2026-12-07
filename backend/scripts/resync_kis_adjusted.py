@@ -47,7 +47,8 @@ _CLOSE_DERIVED_COLS = ("per", "pbr", "psr", "pcr", "market_cap", "fcf_yield",
 # 위 둘을 뺀 나머지는 전부 이월한다. 연간 펀더멘털은 결산 시점 값을 다음 결산까지
 # 전진충전하지만, 아래 둘은 예외다 — sector는 상수 문자열이고, dividends는 ex-date에만
 # 값이 있는 이벤트 시리즈라 전진충전하면 배당 한 건이 이후 전 구간으로 번진다.
-_NO_FFILL_COLS = ("sector", "dividends")
+# raw_close(실제 종가, v16.60)도 날마다 다른 값이라 전진충전하면 없는 날에 옛 가격이 지어진다.
+_NO_FFILL_COLS = ("sector", "dividends", "raw_close")
 _SLEEP = 0.09          # ~11 req/s; KIS personal cap ~20/s
 _PAGE_DAYS = 150       # calendar window per call (≈100 trading rows)
 
@@ -73,8 +74,8 @@ def _get_token() -> str:
     return tok
 
 
-def _fetch_window(sym: str, d0: str, d1: str) -> list[dict]:
-    """Most-recent ≤100 adjusted daily rows within [d0, d1]."""
+def _fetch_window(sym: str, d0: str, d1: str, adjusted: bool = True) -> list[dict]:
+    """Most-recent ≤100 daily rows within [d0, d1] — adjusted(수정주가) or raw(원주가)."""
     for attempt in range(4):
         try:
             r = requests.get(
@@ -83,7 +84,7 @@ def _fetch_window(sym: str, d0: str, d1: str) -> list[dict]:
                          "tr_id": "FHKST03010100", "custtype": "P"},
                 params={"FID_COND_MRKT_DIV_CODE": "J", "FID_INPUT_ISCD": sym,
                         "FID_INPUT_DATE_1": d0, "FID_INPUT_DATE_2": d1,
-                        "FID_PERIOD_DIV_CODE": "D", "FID_ORG_ADJ_PRC": "0"},
+                        "FID_PERIOD_DIV_CODE": "D", "FID_ORG_ADJ_PRC": "0" if adjusted else "1"},
                 timeout=12,
             )
             j = r.json()

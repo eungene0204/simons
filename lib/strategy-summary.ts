@@ -267,6 +267,7 @@ export const METRIC_LABELS: Record<string, string> = {
   net_income_growth_qoq: "순이익 분기성장률(QoQ)",
   net_income_growth_yoy: "순이익 분기성장률(YoY)",
   market_cap: "시총",
+  raw_close: "실제 종가",
   trading_value: "거래대금",
   dividend_yield: "배당수익률",
   payout_rate: "배당성향",
@@ -382,6 +383,9 @@ export function formatFundamentalFilter(filter: {
     value = formatEokAmount(filter.value);
   } else if (filter.metric === "trading_value") {
     value = formatEokAmount(filter.value);
+  } else if (filter.metric === "raw_close") {
+    // 실제 종가는 원 단위다(엔진 v16.60) — '1000'만 보이면 단위를 알 수 없다.
+    value = t("{0}원", KO_NUMBER_FORMAT.format(filter.value));
   } else {
     value = String(filter.value);
   }

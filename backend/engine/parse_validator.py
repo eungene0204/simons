@@ -102,7 +102,7 @@ The parsed strategy object follows this schema (ParsedStrategy):
 - fundamental_filters: array of {metric, operator(<,>,<=,>=), value}
     metric ∈ per, pbr, psr, pcr, por, pgpr, ev_ebitda, roe_or_gpa, roa, debt_ratio, current_ratio, quick_ratio,
     reserve_ratio, net_margin, gross_margin, operating_margin, revenue_growth,
-    operating_income_growth, net_income_growth, market_cap, trading_value,
+    operating_income_growth, net_income_growth, market_cap, raw_close(actual unadjusted close, KRW), trading_value,
     dividend_yield(배당수익률 %), payout_rate(배당성향 %), dividend_growth(배당성장률 %, 전년比),
     fcf_yield(FCF 수익률 %, 잉여현금흐름÷시가총액), dividend_streak_years(연속 배당 연수 년),
     asset_growth(자산성장률 %, 총자산 전년 대비), accruals_ratio(발생액 비율 %, (순이익−영업현금흐름)÷총자산),

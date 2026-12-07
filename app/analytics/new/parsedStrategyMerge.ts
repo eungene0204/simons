@@ -997,6 +997,7 @@ const FILTER_METRIC_LABELS: Record<string, string> = {
   operating_income_yoy_direction: "분기 영업이익 전년 동기 증감 방향",
   net_income_growth: "순이익증가율",
   market_cap: "시가총액",
+  raw_close: "실제 종가",
   trading_value: "거래대금",
   operating_cf_amount: "영업활동현금흐름",
   investing_cf_amount: "투자활동현금흐름",
