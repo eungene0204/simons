@@ -109,6 +109,7 @@ The parsed strategy object follows this schema (ParsedStrategy):
     f_score(피오트로스키 F-score 점, 0~9), ncav_ratio(시가총액/NCAV 비율 %, 시총÷(유동자산−부채총계)),
     revenue_growth_qoq/operating_income_growth_qoq/net_income_growth_qoq(분기 직전 분기 대비 %),
     revenue_growth_yoy/operating_income_growth_yoy/net_income_growth_yoy(분기 전년 동기 대비 %),
+    gross_profit_growth_qoq/gross_profit_growth_yoy(분기 매출총이익 직전 분기/전년 동기 대비 %),
     eps(주당순이익 원 — "흑자 기업"=eps>0, "적자 제외"=eps>0, "적자 기업"=eps<0),
     ebit(영업이익 억원 — "영업이익 흑자"=ebit>0, "영업이익 적자"=ebit<0; 영업이익증가율/영업이익률로 바꿔 해석 금지),
     net_income(당기순이익 억원 — 비지배지분 포함 연결 전체),

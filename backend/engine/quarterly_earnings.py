@@ -182,6 +182,9 @@ INCOME_ITEMS: Dict[str, frozenset] = {
     "revenue": frozenset({"ifrs-full_Revenue", "ifrs_Revenue"}),
     "operating_income": frozenset({"dart_OperatingIncomeLoss"}),
     "net_income": frozenset({"ifrs-full_ProfitLoss", "ifrs_ProfitLoss"}),
+    # 매출총이익(v16.61, 2026-12-07) — 같은 응답의 손익계산서 소계. 영업수익·영업비용 형식으로 내는
+    # 회사(금융·플랫폼 등, 실측 NAVER·KB금융)는 이 계정이 없어 값이 없다(매출−원가로 지어내지 않는다).
+    "gross_profit": frozenset({"ifrs-full_GrossProfit", "ifrs_GrossProfit"}),
 }
 _INCOME_SECTIONS = ("IS", "CIS")
 
@@ -329,6 +332,13 @@ def has_income_items(records: Optional[List[dict]]) -> bool:
     return any(any(k in r for k in INCOME_ITEMS) for r in records or [])
 
 
+def collected_with_item(payload: Optional[dict], item: str) -> bool:
+    """이 수집분이 item을 받는 코드로 수집됐는가 — 캐시 파일의 ``income_items`` 기록으로 판정한다.
+
+    값이 없는 것만으로는 판별할 수 없다(매출총이익 계정이 없는 회사는 다시 받아도 없다)."""
+    return item in ((payload or {}).get("income_items") or [])
+
+
 # 분기 성장률 지표(v16.27) — 항목 × 기준(QoQ=직전 분기, YoY=전년 동기). data_resolver가 런타임 계산.
 QUARTERLY_GROWTH_METRICS: Dict[str, tuple] = {
     f"{item}_growth_{mode}": (item, mode)
@@ -460,6 +470,15 @@ def quarterly_loss_panels(symbols: List[str], mode: str, dates) -> List["pd.Data
             for data in columns.values()]
 
 
+def load_quarterly_payload(symbol: str) -> Optional[dict]:
+    """캐시 파일 전체(메타 포함). 없거나 깨졌으면 None."""
+    try:
+        payload = json.loads(cache_path(symbol).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
 def load_quarterly_earnings(symbol: str) -> Optional[List[dict]]:
     """캐시된 분기 실적. 없으면 None(수집 전과 '분기 실적이 없는 회사'를 구분하지 않는다)."""
     try:
@@ -478,6 +497,8 @@ def save_quarterly_earnings(symbol: str, records: Optional[List[dict]]) -> None:
             {
                 "symbol": symbol,
                 "fetched_at": pd.Timestamp.now().isoformat(timespec="seconds"),
+                # 이 수집분이 받은 손익 항목 — 새 항목을 더하면 재수집 대상을 이것으로 고른다.
+                "income_items": sorted(INCOME_ITEMS),
                 "quarters": records or [],
             },
             ensure_ascii=False,

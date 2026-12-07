@@ -34,6 +34,8 @@ _EN_LABELS = {
     "fundamental.ncav_ratio": "Market cap / NCAV",
     "fundamental.revenue_growth_qoq": "Quarterly revenue growth (QoQ)",
     "fundamental.revenue_growth_yoy": "Quarterly revenue growth (YoY)",
+    "fundamental.gross_profit_growth_qoq": "Quarterly gross profit growth (QoQ)",
+    "fundamental.gross_profit_growth_yoy": "Quarterly gross profit growth (YoY)",
     "fundamental.operating_income_growth_qoq": "Quarterly operating income growth (QoQ)",
     "fundamental.operating_income_growth_yoy": "Quarterly operating income growth (YoY)",
     "fundamental.operating_income_yoy_direction": "Quarterly operating income YoY direction",

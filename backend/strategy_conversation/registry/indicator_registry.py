@@ -236,6 +236,16 @@ _SPECS: Tuple[IndicatorSpec, ...] = (
     _fundamental("revenue_growth_yoy", "매출 분기성장률(YoY)", "growth", "percent", recommended=10, value_range=(-1000, 10000),
                  notes="분기 손익계산서 3개월 값의 전년 동기 대비 증가율. 연간 증가율(revenue_growth)과 다른 지표 — "
                        "'분기'·'YoY·전년 동기 분기'를 말했을 때만. 기준 분기가 적자·0이면 값이 없다"),
+    # v16.61 — 분기 매출총이익(손익계산서 소계) 성장률. 매출총이익 계정을 내지 않는 회사(금융·플랫폼)는 값이 없다.
+    _fundamental("gross_profit_growth_qoq", "매출총이익 분기성장률(QoQ)", "growth", "percent", recommended=10,
+                 value_range=(-1000, 10000),
+                 notes="분기 매출총이익(매출액−매출원가, 3개월)의 직전 분기 대비 증가율 — 'QoQ·전분기'를 말했을 때만. "
+                       "매출총이익률(gross_margin, %)과 다른 지표. 기준 분기 매출총이익이 0 이하면 값이 없다"),
+    _fundamental("gross_profit_growth_yoy", "매출총이익 분기성장률(YoY)", "growth", "percent", recommended=10,
+                 value_range=(-1000, 10000),
+                 notes="분기 매출총이익(매출액−매출원가, 3개월)의 전년 동기 대비 증가율 — '분기'·'YoY·전년 동기 분기'를 "
+                       "말했을 때만(연간 매출총이익 증가율은 지원하지 않는다). 매출총이익률(gross_margin, %)과 다른 지표. "
+                       "기준 분기 매출총이익이 0 이하면 값이 없다"),
     _fundamental("operating_income_growth_qoq", "영업이익 분기성장률(QoQ)", "growth", "percent", recommended=10, value_range=(-1000, 10000),
                  notes="분기 손익계산서 3개월 값의 직전 분기 대비 증가율. 연간 증가율(operating_income_growth)과 다른 지표 — "
                        "'분기'·'QoQ·전분기'를 말했을 때만. 기준 분기가 적자·0이면 값이 없다"),
@@ -767,6 +777,10 @@ _ALIASES: Dict[str, str] = {
     "매출분기성장률": "fundamental.revenue_growth_yoy", "매출qoq": "fundamental.revenue_growth_qoq",
     "매출yoy": "fundamental.revenue_growth_yoy", "revenue_growth_qoq": "fundamental.revenue_growth_qoq",
     "revenue_growth_yoy": "fundamental.revenue_growth_yoy",
+    "gross_profit_growth_qoq": "fundamental.gross_profit_growth_qoq",
+    "gross_profit_growth_yoy": "fundamental.gross_profit_growth_yoy",
+    "매출총이익yoy": "fundamental.gross_profit_growth_yoy",
+    "매출총이익qoq": "fundamental.gross_profit_growth_qoq",
     "분기영업이익성장률": "fundamental.operating_income_growth_yoy", "영업이익qoq": "fundamental.operating_income_growth_qoq",
     "영업이익yoy": "fundamental.operating_income_growth_yoy", "operating_income_growth_qoq": "fundamental.operating_income_growth_qoq",
     "operating_income_growth_yoy": "fundamental.operating_income_growth_yoy",

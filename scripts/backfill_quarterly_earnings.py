@@ -179,6 +179,8 @@ def main() -> int:
                         help="수집된 종목의 발표일을 원공시 접수일로 교정(EPS 재수집 없음)")
     parser.add_argument("--refetch-income", action="store_true",
                         help="분기 손익 3항목(v16.27)이 없는 기수집 종목을 먼저 다시 받는다(시총 순)")
+    parser.add_argument("--refetch-item",
+                        help="이 손익 항목(예: gross_profit, v16.61)을 받지 않은 기수집 종목을 먼저 다시 받는다(시총 순)")
     args = parser.parse_args()
 
     if args.repair_dates:
@@ -200,6 +202,15 @@ def main() -> int:
             # 09-23 이전 EPS 전용 수집분은 매출·영업이익·순이익이 없다 — 시총 큰 순으로 먼저 다시 받는다.
             stale = [s for s in ordered if s in done and not qe.has_income_items(qe.load_quarterly_earnings(s))]
             targets = stale + targets
+        if args.refetch_item:
+            if args.refetch_item not in qe.INCOME_ITEMS:
+                parser.error(f"알 수 없는 손익 항목: {args.refetch_item}")
+            # 캐시의 income_items 기록으로 고른다 — 값이 없는 것만으로는 '그 계정이 없는 회사'와
+            # '그 항목을 받기 전 수집분'을 구분할 수 없다. empty(분기 실적 없음) 종목은 건너뛴다.
+            stale = [s for s in ordered if s in done
+                     and not qe.collected_with_item(qe.load_quarterly_payload(s), args.refetch_item)]
+            print(f"[재수집] {args.refetch_item} 미수집 {len(stale)}종목")
+            targets = stale + targets      # 남은 미수집 종목(done 밖)과 겹치지 않는다
         if args.limit:
             targets = targets[:args.limit]
 

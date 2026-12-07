@@ -41,6 +41,8 @@
   { "key": "ncav_ratio", "label": "시가총액/NCAV 비율", "unit": "%", "direction": "<=", "recommend": [50, 67, 100] },
   { "key": "revenue_growth_qoq", "label": "매출 분기성장률(QoQ)", "unit": "%", "direction": ">=", "recommend": [5, 10, 20] },
   { "key": "revenue_growth_yoy", "label": "매출 분기성장률(YoY)", "unit": "%", "direction": ">=", "recommend": [5, 10, 20] },
+  { "key": "gross_profit_growth_qoq", "label": "매출총이익 분기성장률(QoQ)", "unit": "%", "direction": ">=", "recommend": [5, 10, 20] },
+  { "key": "gross_profit_growth_yoy", "label": "매출총이익 분기성장률(YoY)", "unit": "%", "direction": ">=", "recommend": [5, 10, 20] },
   { "key": "operating_income_growth_qoq", "label": "영업이익 분기성장률(QoQ)", "unit": "%", "direction": ">=", "recommend": [5, 10, 20] },
   { "key": "operating_income_growth_yoy", "label": "영업이익 분기성장률(YoY)", "unit": "%", "direction": ">=", "recommend": [5, 10, 20] },
   { "key": "net_income_growth_qoq", "label": "순이익 분기성장률(QoQ)", "unit": "%", "direction": ">=", "recommend": [5, 10, 20] },
