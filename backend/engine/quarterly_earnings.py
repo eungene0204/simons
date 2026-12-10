@@ -489,6 +489,18 @@ def load_quarterly_earnings(symbol: str) -> Optional[List[dict]]:
     return quarters if isinstance(quarters, list) and quarters else None
 
 
+def keep_missing_quarters(fresh: List[dict], existing: Optional[List[dict]]) -> tuple:
+    """재수집 결과에 없는 기존 분기를 남긴다 — (병합 목록, 되살린 분기 수).
+
+    DART 응답 실패(한도 소진 020 밖의 오류)는 '그해 데이터 없음'과 구분되지 않아, 재수집이
+    중간에 끊기면 일부 연도만 돌아온다. 그대로 덮어쓰면 기존 분기가 지워진다(2026-12-08
+    매출총이익 재수집: 041510 42→9분기 등 17종목 87분기). 같은 분기는 새 값이 이긴다."""
+    fresh_periods = {record["period_end"] for record in fresh}
+    kept = [record for record in existing or [] if record.get("period_end") not in fresh_periods]
+    merged = sorted([*fresh, *kept], key=lambda record: record["period_end"])
+    return merged, len(kept)
+
+
 def save_quarterly_earnings(symbol: str, records: Optional[List[dict]]) -> None:
     path = cache_path(symbol)
     path.parent.mkdir(parents=True, exist_ok=True)

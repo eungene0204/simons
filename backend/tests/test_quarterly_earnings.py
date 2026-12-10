@@ -219,3 +219,50 @@ def test_filing_list_failure_keeps_collected_dates(stub_dart):
     stub_dart({**_SAMSUNG_2024, "filings": {"status": "020"}})
     with pytest.raises(DartQuotaExhausted):
         qe.fetch_quarterly_earnings("005930", start_year=2024, end_year=2024)
+
+
+def _load_backfill_script():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "scripts" / "backfill_quarterly_earnings.py"
+    spec = importlib.util.spec_from_file_location("backfill_quarterly_earnings_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_refetch_cut_short_keeps_existing_quarters(tmp_path, monkeypatch):
+    """2026-12-08 사고: 매출총이익 재수집이 중간에 끊겨 2016~2018만 돌아오자 041510의 42분기가
+    9분기로 덮어써졌다(17종목 87분기 소실). 새 결과에 없는 기존 분기는 남기고, 같은 분기는 새 값이 이긴다."""
+    script = _load_backfill_script()
+    monkeypatch.setattr(qe, "_CACHE_DIR", tmp_path)
+    qe.save_quarterly_earnings("041510", [
+        {"period_end": "2018-03-31", "eps": 1.0, "announce_date": "2018-05-15", "fs_div": "CFS"},
+        {"period_end": "2024-03-31", "eps": 2.0, "announce_date": "2024-05-15", "fs_div": "CFS"},
+    ])
+    fresh = [{"period_end": "2018-03-31", "eps": 1.5, "announce_date": "2018-05-15", "fs_div": "CFS",
+              "gross_profit": 10.0}]
+    monkeypatch.setattr(qe, "fetch_quarterly_earnings", lambda symbol, start_year: [dict(r) for r in fresh])
+
+    status, _ = script.backfill_symbol("041510", start_year=2016, dry_run=False)
+
+    saved = qe.load_quarterly_earnings("041510")
+    assert status == "saved_2q_kept1"
+    assert [r["period_end"] for r in saved] == ["2018-03-31", "2024-03-31"]
+    assert saved[0]["eps"] == 1.5 and saved[0]["gross_profit"] == 10.0     # 같은 분기는 새 값
+    assert saved[1]["eps"] == 2.0                                          # 빠진 분기는 기존 값 유지
+
+
+def test_refetch_returning_nothing_keeps_file_and_is_not_no_data(tmp_path, monkeypatch):
+    script = _load_backfill_script()
+    monkeypatch.setattr(qe, "_CACHE_DIR", tmp_path)
+    qe.save_quarterly_earnings("041510", [
+        {"period_end": "2024-03-31", "eps": 2.0, "announce_date": "2024-05-15", "fs_div": "CFS"}])
+    before = qe.cache_path("041510").read_text(encoding="utf-8")
+    monkeypatch.setattr(qe, "fetch_quarterly_earnings", lambda symbol, start_year: None)
+
+    status, _ = script.backfill_symbol("041510", start_year=2016, dry_run=False)
+
+    assert status == "fetch_failed"
+    assert qe.cache_path("041510").read_text(encoding="utf-8") == before

@@ -107,11 +107,14 @@ def backfill_symbol(symbol: str, *, start_year: int, dry_run: bool) -> tuple[str
     qe.reset_dart_calls()
     records = qe.fetch_quarterly_earnings(symbol, start_year=start_year)
     calls = qe.dart_calls_used()
+    existing = qe.load_quarterly_earnings(symbol)
     if records is None:
-        return "no_data", calls
+        # 기존 수집분이 있는데 전부 비어 돌아오면 응답 실패로 본다 — 'no_data'로 표시하지 않는다.
+        return ("fetch_failed", calls) if existing else ("no_data", calls)
+    records, kept = qe.keep_missing_quarters(records, existing)
     if not dry_run:
         qe.save_quarterly_earnings(symbol, records)
-    return f"saved_{len(records)}q", calls
+    return f"saved_{len(records)}q" + (f"_kept{kept}" if kept else ""), calls
 
 
 def repair_dates(*, dry_run: bool) -> int:
