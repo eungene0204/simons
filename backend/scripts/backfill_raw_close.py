@@ -13,6 +13,11 @@ KRX가 응답하지 않는 종목(ETF·ETN·일부 신규 코드 — pykrx 주�
 이후 KIS 종가가 KRX와 최대 3.5% 다르고(12-07 실측) 옛 액면 변경을 반영 못 한 날도 있다(007860
 1997년 KRX 42,400 / KIS 4,240, 12-10 표본 대조).
 
+전 종목 실행은 **날짜 단위**로 받는다 — 하루치 전 종목 시세 한 번(약 1.5초) × 거래일 약 7,800일 ≈ 3~4시간.
+종목 단위(전 기간 한 번)는 종목당 약 9분이라 5천여 종목에 수개월(2026-12-10 실측). 받은 날짜는 연도별
+캐시(data/.raw_close_krx_days/YYYY.parquet)에 남겨, 끊겨도 같은 명령으로 이어 간다. `--symbols`는
+종목 단위로 받는다(소수 종목 시험·수리용).
+
 시작 전에 KRX 응답을 한 번 확인하고, 없으면 멈춘다 — KRX 비밀번호 만료(조용한 실패, 2026-12-07)로
 전 종목이 예비 규칙으로 새지 않게 한다.
 
@@ -46,6 +51,7 @@ if str(_BACKEND) not in sys.path:
 _PROJECT_ROOT = _BACKEND.parent
 _OHLCV_DIR = _PROJECT_ROOT / "data" / "ohlcv"
 _PROGRESS_PATH = _OHLCV_DIR / ".raw_close_done.json"
+_DAY_CACHE_DIR = _PROJECT_ROOT / "data" / ".raw_close_krx_days"   # 날짜 단위 KRX 응답(연도별)
 _OVERWRITE_PROGRESS_PATH = _OHLCV_DIR / ".raw_close_krx_overwrite_done.json"   # --overwrite 전수 재계산용(KRX 기준)
 _SLEEP = 0.09          # ~11 req/s (resync_kis_adjusted와 같은 속도)
 _KRX_SLEEP = 0.2       # KRX 정보데이터시스템 — 종목당 한 번
@@ -58,6 +64,60 @@ _PAUSE_FROM, _PAUSE_UNTIL = (20, 40), (23, 30)   # 일일 동기화(21:00) 구�
 FetchWindow = Callable[[str, str, str], list]
 FetchKis = Callable[[str, str, str, bool], list]   # (종목, 시작, 끝, 수정주가 여부)
 FetchKrx = Callable[[str, str, str], dict]          # (종목, 시작, 끝) → {YYYYMMDD: 종가}
+FetchKrxDay = Callable[[str], dict]                 # (YYYYMMDD) → {종목: 종가}
+_MAX_EMPTY_DAYS_IN_A_ROW = 5
+
+
+def pykrx_day_fetch(day: str) -> dict[str, float]:
+    """그날 전 종목(KOSPI·KOSDAQ·KONEX) KRX 실제 종가. 거래일 시세표는 수정주가가 아니다."""
+    from pykrx import stock
+    closes = stock.get_market_ohlcv(day, market="ALL")["종가"]
+    return {str(t): float(v) for t, v in closes.items()}
+
+
+def collect_krx_days(days: list[str], fetch_day: FetchKrxDay, cache_dir: Path,
+                     sleep: float = 0.0, pause: Callable[[], None] = lambda: None) -> pl.DataFrame:
+    """거래일마다 전 종목 실제 종가를 받아 (date, symbol, raw_close) 긴 표로. 연도가 끝날 때마다 캐시에
+    쓰고, 이미 캐시된 연도는 다시 받지 않는다. 응답 없는 날이 연달아 이어지면(로그인 만료 등) 멈춘다 —
+    빈 날을 '값 없음'으로 굳히지 않는다."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    by_year: dict[str, list[str]] = {}
+    for d in sorted(set(days)):
+        by_year.setdefault(d[:4], []).append(d)
+    frames = []
+    for year, ydays in by_year.items():
+        path = cache_dir / f"{year}.parquet"
+        if path.exists():
+            frames.append(pl.read_parquet(path))
+            continue
+        rows: list[tuple[str, str, float]] = []
+        empty_run = 0
+        for d in ydays:
+            pause()
+            try:
+                got = fetch_day(d)
+            except Exception:  # noqa: BLE001 — 빈 응답과 같게 센다
+                got = {}
+            if sleep:
+                time.sleep(sleep)
+            got = {t: c for t, c in got.items() if c is not None and c > 0}
+            if not got:
+                empty_run += 1
+                print(f"[경고] {d} KRX 응답 없음", flush=True)
+                if empty_run >= _MAX_EMPTY_DAYS_IN_A_ROW:
+                    raise RuntimeError(f"KRX 응답 없는 날이 {empty_run}일 연속 — 멈춘다({d})")
+                continue
+            empty_run = 0
+            rows.extend((d, t, c) for t, c in got.items())
+        frame = pl.DataFrame(rows, schema={"date": pl.Utf8, "symbol": pl.Utf8, RAW_CLOSE: pl.Float64},
+                             orient="row")
+        tmp = path.with_suffix(".parquet.tmp")
+        frame.write_parquet(tmp)
+        os.replace(tmp, path)
+        print(f"[KRX] {year}년 {len(ydays)}일 · {frame.height:,}행", flush=True)
+        frames.append(frame)
+    return pl.concat(frames) if frames else pl.DataFrame(
+        schema={"date": pl.Utf8, "symbol": pl.Utf8, RAW_CLOSE: pl.Float64})
 
 
 def pykrx_raw_close_fetch(sym: str, start: str, end: str) -> dict[str, float]:
@@ -155,13 +215,15 @@ def _needs_fill(df: pl.DataFrame) -> bool:
 
 
 def _backfill_one(path: Path, fetch: FetchKis, overwrite: bool = False,
-                  fetch_krx: FetchKrx = pykrx_raw_close_fetch) -> tuple[int, int, int, bool]:
-    """(바뀐 칸, 남은 빈 칸, 예비 규칙에서 허용 차이로 비운 날, 예비 규칙을 썼는지)."""
+                  fetch_krx: FetchKrx = pykrx_raw_close_fetch,
+                  krx: dict[str, float] | None = None) -> tuple[int, int, int, bool]:
+    """(바뀐 칸, 남은 빈 칸, 예비 규칙에서 허용 차이로 비운 날, 예비 규칙을 썼는지).
+    krx: 날짜 단위로 미리 받은 이 종목의 KRX 실제 종가(None이면 종목 단위로 받는다)."""
     df = pl.read_parquet(path)
     if df.height == 0 or not (overwrite or _needs_fill(df)):
         return 0, 0, 0, False
     days = df["date"].cast(pl.Datetime("us")).dt.strftime("%Y%m%d").to_list()
-    raw = krx_raw_closes(path.stem, min(days), max(days), fetch_krx)
+    raw = krx if krx is not None else krx_raw_closes(path.stem, min(days), max(days), fetch_krx)
     rejected, fallback = 0, not raw
     if fallback:
         kis = kis_raw_and_ratio(path.stem, min(days), max(days), fetch, sleep=_SLEEP)
@@ -174,6 +236,10 @@ def _backfill_one(path: Path, fetch: FetchKis, overwrite: bool = False,
         out.write_parquet(tmp)
         os.replace(tmp, path)
     return changed, int(out[RAW_CLOSE].is_null().sum()), rejected, fallback
+
+
+def _krx_of(part: pl.DataFrame | None) -> dict[str, float]:
+    return {} if part is None else dict(zip(part["date"].to_list(), part[RAW_CLOSE].to_list()))
 
 
 def main(argv=None) -> int:
@@ -201,17 +267,35 @@ def main(argv=None) -> int:
     if args.limit:
         paths = paths[:args.limit]
 
-    total_filled = no_data = total_rejected = fallbacks = 0
-    t0 = time.time()
-    for i, path in enumerate(paths, 1):
+    def pause() -> None:
         wait = seconds_to_resume(datetime.now(_KST))
         if wait:
             progress.write_text(json.dumps(sorted(done)))
             print(f"[대기] 일일 동기화 구간 — {wait / 60:.0f}분 쉰다", flush=True)
             time.sleep(wait)
+
+    by_symbol: dict[str, pl.DataFrame] | None = None
+    if not wanted and paths:       # 전 종목: 날짜 단위로 한 번에 받는다
+        all_days: set[str] = set()
+        for p in paths:
+            all_days.update(pl.read_parquet(p, columns=["date"])["date"].cast(pl.Datetime("us"))
+                            .dt.strftime("%Y%m%d").to_list())
+        print(f"[KRX] 거래일 {len(all_days):,}일 받기 시작", flush=True)
+        long = collect_krx_days(sorted(all_days), pykrx_day_fetch, _DAY_CACHE_DIR, sleep=_KRX_SLEEP, pause=pause)
+        by_symbol = {k[0]: v for k, v in long.partition_by("symbol", as_dict=True).items()}
+        del long
+        print(f"[KRX] {len(by_symbol):,}종목 받음 — parquet에 싣는다", flush=True)
+
+    total_filled = no_data = total_rejected = fallbacks = 0
+    t0 = time.time()
+    for i, path in enumerate(paths, 1):
+        pause()
         try:
-            filled, left, rejected, fallback = _backfill_one(path, fetch, overwrite=args.overwrite)
-            time.sleep(_KRX_SLEEP)
+            filled, left, rejected, fallback = _backfill_one(
+                path, fetch, overwrite=args.overwrite,
+                krx=None if by_symbol is None else _krx_of(by_symbol.pop(path.stem, None)))
+            if by_symbol is None:
+                time.sleep(_KRX_SLEEP)
         except Exception as e:  # noqa: BLE001 — 한 종목 실패가 전체를 멈추지 않는다(다음 실행이 다시 시도)
             print(f"[ERROR] {path.stem}: {e}", flush=True)
             continue

@@ -111,6 +111,43 @@ def test_krx_without_response_falls_back_to_kis_closest_candidate(tmp_path):
     assert fallback and changed == 1 and pl.read_parquet(path)["raw_close"].to_list() == [10000.0]
 
 
+def test_day_major_collection_caches_each_year_and_resumes(tmp_path):
+    """전 종목은 날짜 단위로 받는다 — 종목 단위 전 기간 조회는 종목당 약 9분(2026-12-10 실측)."""
+    calls = []
+
+    def day(d):
+        calls.append(d)
+        return {"005930": 2650000.0 if d < "2019" else 50000.0, "007860": 0.0}   # 0원은 값 없음
+
+    first = brc.collect_krx_days(["20180430", "20180502", "20190102"], day, tmp_path)
+    again = brc.collect_krx_days(["20180430", "20180502", "20190102"], lambda d: 1 / 0, tmp_path)
+
+    assert calls == ["20180430", "20180502", "20190102"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["2018.parquet", "2019.parquet"]
+    assert first.sort("date").rows() == again.sort("date").rows() == [
+        ("20180430", "005930", 2650000.0), ("20180502", "005930", 2650000.0), ("20190102", "005930", 50000.0)]
+
+
+def test_day_major_collection_stops_on_consecutive_empty_days(tmp_path):
+    """KRX 로그인 만료 등으로 빈 응답이 이어지면 '값 없음'으로 굳히지 않고 멈춘다(캐시도 안 쓴다)."""
+    days = [f"201801{d:02d}" for d in range(2, 12)]
+
+    with pytest.raises(RuntimeError):
+        brc.collect_krx_days(days, lambda d: {}, tmp_path)
+    assert not (tmp_path / "2018.parquet").exists()
+
+
+def test_precomputed_krx_values_skip_per_symbol_fetch(tmp_path):
+    path = _parquet(tmp_path, ["2018-04-30"], [53000.0])
+
+    def never(*_a):
+        raise AssertionError("날짜 단위로 받은 값이 있으면 종목 단위로 다시 받지 않는다")
+
+    changed, *_ = brc._backfill_one(path, never, fetch_krx=never, krx={"20180430": 2650000.0})
+
+    assert changed == 1 and pl.read_parquet(path)["raw_close"].to_list() == [2650000.0]
+
+
 def test_krx_zero_close_is_no_value():
     assert krx_raw_closes("X", "a", "b", lambda *_: {"20240104": 0.0, "20240105": 5000.0}) == {"20240105": 5000.0}
 
