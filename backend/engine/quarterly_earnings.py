@@ -112,8 +112,18 @@ def fetch_original_filing_dates(corp_code: str) -> Dict[str, str]:
     정정본까지 전부 받아(last_reprt_at=N) 결산월마다 최소 접수일을 고른다. 한도 소진은
     예외로 올리고, 그 밖의 실패는 빈 dict(클램프 생략 — 기존 날짜 유지)다.
     """
+    return fetch_periodic_filings(corp_code)[0]
+
+
+def fetch_periodic_filings(corp_code: str) -> tuple:
+    """(결산월별 원공시 접수일, 접수번호별 보고서 기간 ``{rcept_no: "YYYY-MM"}``).
+
+    보고서 기간은 보고서 이름의 ``(YYYY.MM)``이다 — 기업개황 결산월(acc_mt)은 **현재** 값 하나라,
+    결산월을 바꾼 회사(아시아종묘 9월→12월 등)나 값이 틀린 회사의 과거 분기에 엉뚱한 결산일이
+    붙었다(2026-12-10 실측 19종목 88건이 결산일보다 먼저 발표된 것으로 기록됨)."""
     global _dart_calls
     dates: Dict[str, str] = {}
+    periods: Dict[str, str] = {}
     page = 1
     while True:
         _dart_calls += 1
@@ -139,12 +149,22 @@ def fetch_original_filing_dates(corp_code: str) -> Dict[str, str]:
             if not match or not filed:
                 continue
             key = f"{match.group(1)}-{match.group(2)}"
+            if row.get("rcept_no"):
+                periods[str(row["rcept_no"]).strip()] = key
             if key not in dates or filed < dates[key]:
                 dates[key] = filed
         if page * 100 >= int(payload.get("total_count") or 0):
             break
         page += 1
-    return dates
+    return dates, periods
+
+
+def _period_end_from_report(rcept_no, periods: Dict[str, str]) -> Optional[str]:
+    """접수번호의 보고서 기간(YYYY-MM) → 그 달 말일. 목록에 없으면 None."""
+    key = periods.get(str(rcept_no or "").strip())
+    if not key:
+        return None
+    return (pd.Timestamp(f"{key}-01") + pd.offsets.MonthEnd(0)).strftime("%Y-%m-%d")
 
 
 def clamp_to_original_filing(records: List[dict], original_dates: Dict[str, str]) -> int:
@@ -247,6 +267,7 @@ def _collect_year(corp_code: str, year: int, fs_div: str) -> Dict[int, dict]:
         collected[quarter] = {
             "eps": eps,
             "announce_date": announced,
+            "rcept_no": row.get("rcept_no"),
             # 4분기 역산에 쓰는 누적치 — 3분기 누적이 없으면 그 해 4분기는 비운다.
             "cumulative": _to_amount(row.get("thstrm_add_amount")),
             "income": {k: _to_amount(r.get("thstrm_amount")) for k, r in income_rows.items()
@@ -268,6 +289,7 @@ def _collect_year(corp_code: str, year: int, fs_div: str) -> Dict[int, dict]:
             collected[4] = {
                 "eps": annual_eps - third_cumulative,
                 "announce_date": announced,
+                "rcept_no": annual_row.get("rcept_no"),
                 "cumulative": annual_eps,
                 # 4분기 손익 = 연간 − 3분기 누적(둘 다 있는 항목만).
                 "income": {k: v - third_income_cum[k] for k, v in annual_income.items()
@@ -298,6 +320,7 @@ def fetch_quarterly_earnings(
     # 기준은 **처음 분기가 잡힌 연도**에서 정해 그 뒤로 고정한다 — 연결을 먼저 보고,
     # 연결 재무제표를 내지 않는 회사만 별도로 떨어진다. 연도마다 다시 고르면 기준이
     # 섞여 분기 차분이 실적이 아닌 기준 변경을 재게 된다(모듈 docstring).
+    original_dates, periods = fetch_periodic_filings(corp_code)
     fs_div: Optional[str] = None
     records: List[dict] = []
     for year in years:
@@ -314,7 +337,9 @@ def fetch_quarterly_earnings(
 
         for quarter, data in sorted(collected.items()):
             record = {
-                "period_end": _quarter_end(dart_year_end(year, fiscal_month), quarter),
+                # 결산일은 보고서 이름의 기간이 정본, 목록에 없을 때만 기업개황 결산월로 계산한다.
+                "period_end": _period_end_from_report(data.get("rcept_no"), periods)
+                or _quarter_end(dart_year_end(year, fiscal_month), quarter),
                 "eps": data["eps"],
                 "announce_date": data["announce_date"],
                 "fs_div": fs_div,
@@ -323,7 +348,7 @@ def fetch_quarterly_earnings(
             records.append(record)
     records.sort(key=lambda record: record["period_end"])
     if records:
-        clamp_to_original_filing(records, fetch_original_filing_dates(corp_code))
+        clamp_to_original_filing(records, original_dates)
     return records or None
 
 

@@ -266,3 +266,28 @@ def test_refetch_returning_nothing_keeps_file_and_is_not_no_data(tmp_path, monke
 
     assert status == "fetch_failed"
     assert qe.cache_path("041510").read_text(encoding="utf-8") == before
+
+
+def test_period_end_comes_from_report_name_not_current_fiscal_month(stub_dart):
+    """2026-12-10 실측: 기업개황 결산월(acc_mt)이 12인데 실제로는 8월 결산이던 연도(아시아종묘 등
+    19종목)의 분기가 12월 결산으로 계산돼, 결산일보다 먼저 발표된 기록 88건이 생겼다.
+    결산일은 보고서 이름의 기간 `(YYYY.MM)`을 따른다. 목록에 없는 보고서만 결산월로 계산한다."""
+    filings = {"status": "000", "total_count": 4, "list": [
+        {"report_nm": "분기보고서 (2024.11)", "rcept_no": "20250114000001", "rcept_dt": "20250114"},
+        {"report_nm": "반기보고서 (2025.02)", "rcept_no": "20250515000001", "rcept_dt": "20250515"},
+        {"report_nm": "분기보고서 (2025.05)", "rcept_no": "20250814000001", "rcept_dt": "20250814"},
+        {"report_nm": "사업보고서 (2025.08)", "rcept_no": "20251127000001", "rcept_dt": "20251127"},
+    ]}
+    stub_dart({
+        ("11013", "CFS"): _eps_payload("10", "10", "20250114000001"),
+        ("11012", "CFS"): _eps_payload("20", "30", "20250515000001"),
+        ("11014", "CFS"): _eps_payload("30", "60", "20250814000001"),
+        ("11011", "CFS"): _eps_payload("100", "", "20251127000001"),
+        "filings": filings,
+    }, fiscal_month="12")
+
+    records = qe.fetch_quarterly_earnings("154030", start_year=2025, end_year=2025)
+
+    assert [r["period_end"] for r in records] == ["2024-11-30", "2025-02-28", "2025-05-31", "2025-08-31"]
+    assert all(r["announce_date"] > r["period_end"] for r in records)
+    assert records[-1]["eps"] == 40.0                                   # 4분기 = 연간 − 3분기 누적
