@@ -5,10 +5,16 @@ parquet의 close는 수정주가(분할·병합·무상증자를 소급 조정�
 가격이 아니다(삼성전자 2018-05-03 실제 2,650,000원 → parquet 53,000원). '주가 1,000원 이상' 같은
 가격 수준 필터는 그날의 실제 가격을 봐야 하므로 별도 칸 `raw_close`에 싣는다.
 
-값 = parquet close(KRX 종가 기준) × (KIS 원주가 ÷ KIS 수정주가). KIS는 그날의 수정 배수를 재는 데만
-쓴다(2026-12-07 실측: 2026-09-14 이후 KIS 종가가 KRX 종가와 최대 3.5% 달라 원주가를 그대로 쓰면
-출처가 섞인다). 분할이 없는 날은 배수 1이라 KRX 종가 그대로다. 계산값이 KIS 원주가와 10% 넘게
-어긋나면(parquet과 KIS의 수정 기준이 다른 날) 값을 비워 둔다(fail-closed).
+값 = KRX 실제 거래가(pykrx `get_market_ohlcv(adjusted=False)`의 종가) 그대로 — 거래소 정본이라
+날짜마다 수정 기준이 섞인 parquet close(미조정 기업 행위·배수 오류, 2026-12-09 실측)와 무관하다.
+KRX가 응답하지 않는 종목(ETF·ETN·일부 신규 코드 — pykrx 주식 조회 대상 아님)만 예비 규칙을 쓴다:
+두 후보 ① parquet close 그대로 ② parquet close × (KIS 원주가 ÷ KIS 수정주가) 중 KIS 원주가에 더
+가까운 것, 둘 다 5% 넘게 어긋나면 비움(fail-closed). KIS 원주가를 그대로 쓰지 않는 이유: 2026-09-14
+이후 KIS 종가가 KRX와 최대 3.5% 다르고(12-07 실측) 옛 액면 변경을 반영 못 한 날도 있다(007860
+1997년 KRX 42,400 / KIS 4,240, 12-10 표본 대조).
+
+시작 전에 KRX 응답을 한 번 확인하고, 없으면 멈춘다 — KRX 비밀번호 만료(조용한 실패, 2026-12-07)로
+전 종목이 예비 규칙으로 새지 않게 한다.
 
 병합은 **빈 칸만 채운다**(`--overwrite`면 다시 계산해 덮는다). 가격 칸(open~close)은 바꾸지 않는다.
 매일 20:40~23:30(KST)은 일일 동기화(21:00)가 같은 파일을 쓰므로 쉬었다가 이어 간다.
@@ -16,7 +22,8 @@ parquet의 close는 수정주가(분할·병합·무상증자를 소급 조정�
 **프로덕션에서 실행한다**(parquet 정본=프로덕션, 로컬은 pull):
     docker compose exec backend python scripts/backfill_raw_close.py [--symbols 005930,000660] [--limit N] [--overwrite]
 
-재실행하면 진행 기록(data/ohlcv/.raw_close_done.json)에 있는 종목은 건너뛴다.
+재실행하면 진행 기록(data/ohlcv/.raw_close_done.json, --overwrite는 .raw_close_krx_overwrite_done.json)에
+있는 종목은 건너뛴다.
 """
 from __future__ import annotations
 
@@ -39,15 +46,34 @@ if str(_BACKEND) not in sys.path:
 _PROJECT_ROOT = _BACKEND.parent
 _OHLCV_DIR = _PROJECT_ROOT / "data" / "ohlcv"
 _PROGRESS_PATH = _OHLCV_DIR / ".raw_close_done.json"
+_OVERWRITE_PROGRESS_PATH = _OHLCV_DIR / ".raw_close_krx_overwrite_done.json"   # --overwrite 전수 재계산용(KRX 기준)
 _SLEEP = 0.09          # ~11 req/s (resync_kis_adjusted와 같은 속도)
+_KRX_SLEEP = 0.2       # KRX 정보데이터시스템 — 종목당 한 번
 
 RAW_CLOSE = "raw_close"
-_TOLERANCE = 0.10      # 계산값 vs KIS 원주가 허용 차이(출처 차이 실측 최대 3.5%)
+_TOLERANCE = 0.05      # 고른 후보 vs KIS 원주가 허용 차이(KIS·KRX 종가 차이 실측 최대 3.5%)
 _KST = ZoneInfo("Asia/Seoul")
 _PAUSE_FROM, _PAUSE_UNTIL = (20, 40), (23, 30)   # 일일 동기화(21:00) 구간
 
 FetchWindow = Callable[[str, str, str], list]
 FetchKis = Callable[[str, str, str, bool], list]   # (종목, 시작, 끝, 수정주가 여부)
+FetchKrx = Callable[[str, str, str], dict]          # (종목, 시작, 끝) → {YYYYMMDD: 종가}
+
+
+def pykrx_raw_close_fetch(sym: str, start: str, end: str) -> dict[str, float]:
+    """KRX 실제 거래가(수정 안 한 종가). pykrx는 실패를 출력만 하고 빈 표를 주므로 KeyError로 드러난다."""
+    from pykrx import stock
+    closes = stock.get_market_ohlcv(start, end, sym, adjusted=False)["종가"]
+    return {d.strftime("%Y%m%d"): float(v) for d, v in closes.items()}
+
+
+def krx_raw_closes(sym: str, start: str, end: str, fetch: FetchKrx) -> dict[str, float]:
+    """{YYYYMMDD: KRX 실제 종가} — 0원(값 없음)은 뺀다. 조회 실패면 {}(예비 규칙으로)."""
+    try:
+        rows = fetch(sym, start, end)
+    except Exception:  # noqa: BLE001 — KRX 대상 아님(ETF 등)·일시 오류 → 예비 규칙
+        return {}
+    return {d: float(c) for d, c in rows.items() if c is not None and c > 0}
 
 
 def collect_raw_closes(sym: str, start: str, end: str, fetch: FetchWindow,
@@ -86,14 +112,15 @@ def kis_raw_and_ratio(sym: str, start: str, end: str, fetch: FetchKis,
 
 def raw_closes_on_close_basis(days: list[str], closes: list, kis: dict[str, tuple[float, float]]
                               ) -> tuple[dict[str, float], int]:
-    """parquet close × KIS 수정 배수. (값, KIS 원주가와 허용 차이를 넘어 비운 날 수)."""
+    """후보(close 그대로, close × KIS 수정 배수) 중 KIS 원주가에 가까운 값.
+    (값, 두 후보 모두 허용 차이를 넘어 비운 날 수)."""
     out: dict[str, float] = {}
     rejected = 0
     for d, close in zip(days, closes):
         if d not in kis or close is None or not close > 0:
             continue
         kis_raw, ratio = kis[d]
-        value = float(round(close * ratio))
+        value = min((float(close), float(round(close * ratio))), key=lambda v: abs(v / kis_raw - 1))
         if abs(value / kis_raw - 1) > _TOLERANCE:
             rejected += 1
             continue
@@ -127,29 +154,34 @@ def _needs_fill(df: pl.DataFrame) -> bool:
     return RAW_CLOSE not in df.columns or df[RAW_CLOSE].is_null().any()
 
 
-def _backfill_one(path: Path, fetch: FetchKis, overwrite: bool = False) -> tuple[int, int, int]:
-    """(바뀐 칸, 남은 빈 칸, 허용 차이로 비운 날)."""
+def _backfill_one(path: Path, fetch: FetchKis, overwrite: bool = False,
+                  fetch_krx: FetchKrx = pykrx_raw_close_fetch) -> tuple[int, int, int, bool]:
+    """(바뀐 칸, 남은 빈 칸, 예비 규칙에서 허용 차이로 비운 날, 예비 규칙을 썼는지)."""
     df = pl.read_parquet(path)
     if df.height == 0 or not (overwrite or _needs_fill(df)):
-        return 0, 0, 0
+        return 0, 0, 0, False
     days = df["date"].cast(pl.Datetime("us")).dt.strftime("%Y%m%d").to_list()
-    kis = kis_raw_and_ratio(path.stem, min(days), max(days), fetch, sleep=_SLEEP)
-    if not kis:
-        return 0, df.height, 0
-    raw, rejected = raw_closes_on_close_basis(days, df["close"].to_list(), kis)
+    raw = krx_raw_closes(path.stem, min(days), max(days), fetch_krx)
+    rejected, fallback = 0, not raw
+    if fallback:
+        kis = kis_raw_and_ratio(path.stem, min(days), max(days), fetch, sleep=_SLEEP)
+        if not kis:
+            return 0, df.height, 0, True
+        raw, rejected = raw_closes_on_close_basis(days, df["close"].to_list(), kis)
     out, changed = merge_raw_close(df, raw, overwrite=overwrite)
     if changed:
         tmp = path.with_suffix(".parquet.tmp")
         out.write_parquet(tmp)
         os.replace(tmp, path)
-    return changed, int(out[RAW_CLOSE].is_null().sum()), rejected
+    return changed, int(out[RAW_CLOSE].is_null().sum()), rejected, fallback
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="실제 종가(raw_close) 백필 — KIS 원주가")
+    ap = argparse.ArgumentParser(description="실제 종가(raw_close) 백필 — KRX 실제 거래가")
     ap.add_argument("--symbols", default="", help="쉼표로 구분한 종목 코드(없으면 전체)")
     ap.add_argument("--limit", type=int, default=0, help="처리할 최대 종목 수(시험용)")
-    ap.add_argument("--overwrite", action="store_true", help="진행 기록을 무시하고 다시 계산해 덮는다")
+    ap.add_argument("--overwrite", action="store_true",
+                    help="칸 전체를 다시 계산해 덮는다(진행 기록은 따로 — 끊기면 같은 명령으로 이어 간다)")
     args = ap.parse_args(argv)
 
     from scripts.resync_kis_adjusted import _fetch_window
@@ -157,38 +189,46 @@ def main(argv=None) -> int:
     def fetch(sym: str, d0: str, d1: str, adjusted: bool) -> list:
         return _fetch_window(sym, d0, d1, adjusted=adjusted)
 
-    done = set(json.loads(_PROGRESS_PATH.read_text())) if _PROGRESS_PATH.exists() else set()
+    if not krx_raw_closes("005930", "20261201", "20261204", pykrx_raw_close_fetch):
+        print("[ERROR] KRX 실제 거래가 응답 없음(로그인 만료?) — 예비 규칙으로 새지 않게 멈춘다", flush=True)
+        return 1
+
+    progress = _OVERWRITE_PROGRESS_PATH if args.overwrite else _PROGRESS_PATH
+    done = set(json.loads(progress.read_text())) if progress.exists() else set()
     wanted = {s.strip() for s in args.symbols.split(",") if s.strip()}
     paths = sorted(p for p in _OHLCV_DIR.glob("*.parquet")
-                   if (not wanted or p.stem in wanted) and (args.overwrite or p.stem not in done))
+                   if (not wanted or p.stem in wanted) and (bool(wanted) or p.stem not in done))
     if args.limit:
         paths = paths[:args.limit]
 
-    total_filled = no_data = total_rejected = 0
+    total_filled = no_data = total_rejected = fallbacks = 0
     t0 = time.time()
     for i, path in enumerate(paths, 1):
         wait = seconds_to_resume(datetime.now(_KST))
         if wait:
-            _PROGRESS_PATH.write_text(json.dumps(sorted(done)))
+            progress.write_text(json.dumps(sorted(done)))
             print(f"[대기] 일일 동기화 구간 — {wait / 60:.0f}분 쉰다", flush=True)
             time.sleep(wait)
         try:
-            filled, left, rejected = _backfill_one(path, fetch, overwrite=args.overwrite)
+            filled, left, rejected, fallback = _backfill_one(path, fetch, overwrite=args.overwrite)
+            time.sleep(_KRX_SLEEP)
         except Exception as e:  # noqa: BLE001 — 한 종목 실패가 전체를 멈추지 않는다(다음 실행이 다시 시도)
             print(f"[ERROR] {path.stem}: {e}", flush=True)
             continue
         total_filled += filled
         total_rejected += rejected
-        if filled == 0 and left and not rejected:
-            no_data += 1      # 응답 없음 — 진행 기록에 넣지 않아 다음 실행이 다시 시도한다
+        fallbacks += fallback
+        if filled == 0 and left and fallback and not rejected:
+            no_data += 1      # KRX·KIS 모두 응답 없음 — 진행 기록에 넣지 않아 다음 실행이 다시 시도한다
         else:
             done.add(path.stem)
         if i % 50 == 0 or i == len(paths):
-            _PROGRESS_PATH.write_text(json.dumps(sorted(done)))
-            print(f"[{i}/{len(paths)}] 채움 {total_filled:,}칸 · 수정 기준 불일치로 비움 {total_rejected:,}칸 · "
+            progress.write_text(json.dumps(sorted(done)))
+            print(f"[{i}/{len(paths)}] 채움 {total_filled:,}칸 · KIS 예비 {fallbacks}종목 · 예비에서 비움 {total_rejected:,}칸 · "
                   f"원주가 응답 없음 {no_data}종목 · {time.time() - t0:.0f}초", flush=True)
-    _PROGRESS_PATH.write_text(json.dumps(sorted(done)))
-    print(f"완료: {len(paths)}종목, 채움 {total_filled:,}칸, 비움 {total_rejected:,}칸, 응답 없음 {no_data}종목")
+    progress.write_text(json.dumps(sorted(done)))
+    print(f"완료: {len(paths)}종목, 채움 {total_filled:,}칸, KIS 예비 {fallbacks}종목, "
+          f"예비에서 비움 {total_rejected:,}칸, 응답 없음 {no_data}종목")
     return 0
 
 

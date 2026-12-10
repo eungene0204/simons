@@ -2,9 +2,9 @@
 
 배경(2026-12-06): 소형주 가치·성장 멀티팩터 요청의 '주가 1,000원 이상'을 엔진이 표현하지 못했다.
 parquet close는 분할·병합을 소급 조정한 수정주가라 과거 가격 수준이 아니다(삼성전자 2018-05-03
-실제 2,650,000원 → 수정 53,000원). KIS 원주가를 별도 칸 raw_close에 싣는다.
+실제 2,650,000원 → 수정 53,000원). KRX 실제 거래가를 별도 칸 raw_close에 싣는다.
 
-고정하는 것: ① 백필(원주가 페이지 수집·빈 칸만 채움) ② 일일 갱신(하루=그 봉 close, 여러 날=KIS 원주가,
+고정하는 것: ① 백필(원주가 페이지 수집·빈 칸만 채움) ② 일일 갱신(하루=그 봉 close, 여러 날=KRX 실제 거래가·없으면 KIS 예비,
 마지막 저장일 값은 덮지 않음) ③ 엔진 해결(칸 없으면 fail-closed) ④ 해석 레인 관통(방향 없는 지표).
 """
 
@@ -23,8 +23,9 @@ from engine.nl_parser import FundamentalFilter
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from scripts.backfill_raw_close import (collect_raw_closes, kis_raw_and_ratio, merge_raw_close,
-                                        raw_closes_on_close_basis, seconds_to_resume)
+import scripts.backfill_raw_close as brc
+from scripts.backfill_raw_close import (collect_raw_closes, kis_raw_and_ratio, krx_raw_closes,
+                                        merge_raw_close, raw_closes_on_close_basis, seconds_to_resume)
 from strategy_conversation.compiler.strategy_compiler import compile_partial
 from strategy_conversation.interpreter.models import StrategyIntent
 from strategy_conversation.registry.concept_ontology import natural_ranking_direction
@@ -73,6 +74,55 @@ def test_merge_fills_only_empty_cells():
     assert out["close"].to_list() == df["close"].to_list()             # 수정주가는 건드리지 않는다
 
 
+def _parquet(tmp_path, dates, closes):
+    path = tmp_path / "007860.parquet"
+    pl.DataFrame({"date": pd.to_datetime(dates), "close": closes}).write_parquet(path)
+    return path
+
+
+def test_krx_actual_trade_price_is_used_as_is_regardless_of_parquet_close(tmp_path):
+    """2026-12-10 표본 대조: 예비 규칙은 KIS 원주가가 옛 액면 변경을 놓친 날(007860 1997-02-05 KRX 42,400 /
+    KIS 4,240) 10배 틀린 값을 넣었고, 최근 parquet close가 KRX와 다른 날(263920 2,635 / 2,530)을 그대로
+    실었다. KRX 실제 거래가가 있으면 그것을 그대로 쓰고 KIS는 부르지 않는다."""
+    path = _parquet(tmp_path, ["1997-02-05", "2026-12-08"], [2175.0, 2635.0])
+
+    def never(*_a):
+        raise AssertionError("KRX 값이 있으면 KIS를 부르지 않는다")
+
+    changed, left, rejected, fallback = brc._backfill_one(
+        path, never, fetch_krx=lambda s, a, b: {"19970205": 42400.0, "20261208": 2530.0, "20261209": 2600.0})
+
+    assert pl.read_parquet(path)["raw_close"].to_list() == [42400.0, 2530.0]   # parquet에 없는 날은 안 넣음
+    assert (changed, left, rejected, fallback) == (2, 0, 0, False)
+
+
+def test_krx_without_response_falls_back_to_kis_closest_candidate(tmp_path):
+    """ETF·ETN 등 pykrx 주식 조회 대상이 아닌 종목(2026-12-10 표본 471780·530092·266420)."""
+    path = _parquet(tmp_path, ["2024-01-05"], [10000.0])
+
+    def no_krx(*_a):
+        raise KeyError("종가")      # pykrx는 실패를 출력하고 빈 표를 준다
+
+    def kis(sym, d0, d1, adjusted):
+        return [{"stck_bsop_date": "20240105", "stck_clpr": "10000"}]
+
+    changed, _, _, fallback = brc._backfill_one(path, kis, fetch_krx=no_krx)
+
+    assert fallback and changed == 1 and pl.read_parquet(path)["raw_close"].to_list() == [10000.0]
+
+
+def test_krx_zero_close_is_no_value():
+    assert krx_raw_closes("X", "a", "b", lambda *_: {"20240104": 0.0, "20240105": 5000.0}) == {"20240105": 5000.0}
+
+
+def test_backfill_stops_when_krx_is_unreachable(monkeypatch):
+    """KRX 비밀번호 만료는 조용히 실패한다(2026-12-07) — 전 종목이 예비 규칙으로 새지 않게 멈춘다."""
+    monkeypatch.setattr(brc, "pykrx_raw_close_fetch", lambda *_: {})
+    monkeypatch.setattr(brc, "_OHLCV_DIR", Path("/nonexistent"))
+
+    assert brc.main([]) == 1
+
+
 def test_value_is_close_times_kis_adjustment_ratio_not_kis_close():
     """2026-12-07 실측: KIS 종가가 KRX와 달랐다(12-04 KRX 190,900 / KIS 188,800) — 배수만 쓴다."""
     def fetch(sym, d0, d1, adjusted):
@@ -86,11 +136,23 @@ def test_value_is_close_times_kis_adjustment_ratio_not_kis_close():
     assert rejected == 0
 
 
-def test_value_far_from_kis_raw_is_left_empty():
-    """parquet과 KIS의 수정 기준이 다른 날(예: parquet이 아직 분할 미반영) — 지어내지 않는다."""
+def test_unadjusted_close_is_kept_instead_of_inflated_by_ratio():
+    """2026-12-09 실측: parquet close가 원 가격인 날(미조정 기업 행위)에 배수를 곱하면 부풀었다
+    (143460 2021-04-29 실제 10,115 → 10,917). 두 후보 중 KIS 원주가에 가까운 쪽을 고른다."""
+    kis = {"20210429": (10115.0, 10115.0 / 9372.0),       # KIS 수정주가 9,372 — 작은 소급 조정
+           "20260108": (342.0, 0.1),                      # 10:1 병합 전 — parquet은 원 가격 342
+           "20180430": (2650000.0, 50.0)}                 # 분할 전 — parquet은 조정된 53,000
+
+    raw, rejected = raw_closes_on_close_basis(["20210429", "20260108", "20180430"],
+                                              [10115.0, 342.0, 53000.0], kis)
+
+    assert raw == {"20210429": 10115.0, "20260108": 342.0, "20180430": 2650000.0} and rejected == 0
+
+
+def test_both_candidates_far_from_kis_raw_are_left_empty():
     kis = {"20240105": (2650000.0, 50.0)}
 
-    raw, rejected = raw_closes_on_close_basis(["20240105"], [2650000.0], kis)   # 이미 원주가 기준 close
+    raw, rejected = raw_closes_on_close_basis(["20240105"], [30000.0], kis)   # 30,000 / 1,500,000 둘 다 멂
 
     assert raw == {} and rejected == 1
 
@@ -148,7 +210,25 @@ def test_single_new_day_uses_its_close_and_keeps_stored_last_day(sync_data):
     assert out == [2500000.0, 51000.0]
 
 
-def test_several_new_days_use_close_times_kis_adjustment_ratio(sync_data):
+def test_several_new_days_use_krx_actual_trade_price(sync_data):
+    calls = []
+
+    def krx(sym, d0, d1):
+        calls.append((sym, d0, d1))
+        return {"20261205": 2550000.0, "20261207": 51000.0}
+
+    def never(*_a, **_k):
+        raise AssertionError("KRX 값이 있으면 KIS를 부르지 않는다")
+
+    out = sync_data._raw_closes_for_new_rows(
+        "005930", _new_rows(["2026-12-04", "2026-12-05", "2026-12-07"], [50000.0, 51000.0, 51000.0]),
+        pd.Timestamp("2026-12-04"), None, fetch_kis=never, fetch_krx=krx)
+
+    assert calls == [("005930", "20261205", "20261207")]
+    assert out == [None, 2550000.0, 51000.0]
+
+
+def test_several_new_days_fall_back_to_close_times_kis_adjustment_ratio(sync_data):
     calls = []
 
     def fetch(sym, d0, d1, adjusted):
@@ -158,7 +238,7 @@ def test_several_new_days_use_close_times_kis_adjustment_ratio(sync_data):
 
     out = sync_data._raw_closes_for_new_rows(
         "005930", _new_rows(["2026-12-04", "2026-12-05", "2026-12-07"], [50000.0, 51000.0, 51000.0]),
-        pd.Timestamp("2026-12-04"), None, fetch_kis=fetch)
+        pd.Timestamp("2026-12-04"), None, fetch_kis=fetch, fetch_krx=lambda *_: {})
 
     assert {c[:3] for c in calls} == {("005930", "20261205", "20261207")}
     assert out == [None, 2550000.0, 51000.0]
