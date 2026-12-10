@@ -148,6 +148,23 @@ def test_precomputed_krx_values_skip_per_symbol_fetch(tmp_path):
     assert changed == 1 and pl.read_parquet(path)["raw_close"].to_list() == [2650000.0]
 
 
+def test_full_run_skips_file_with_unreadable_dates(tmp_path, monkeypatch):
+    """2026-12-10 프로덕션: 날짜 칸이 문자열인 TEST_STOCK.parquet 하나 때문에 전 종목 실행이 시작도 못 했다."""
+    _parquet(tmp_path, ["2018-04-30"], [53000.0])
+    pl.DataFrame({"date": ["2023-01-02"], "close": [1.0]}).write_parquet(tmp_path / "TEST_STOCK.parquet")
+    monkeypatch.setattr(brc, "_OHLCV_DIR", tmp_path)
+    monkeypatch.setattr(brc, "_OVERWRITE_PROGRESS_PATH", tmp_path / ".done.json")
+    monkeypatch.setattr(brc, "_DAY_CACHE_DIR", tmp_path / "days")
+    monkeypatch.setattr(brc, "_KRX_SLEEP", 0)
+    monkeypatch.setattr(brc, "pykrx_raw_close_fetch", lambda *_: {"20261201": 1.0})
+    monkeypatch.setattr(brc, "pykrx_day_fetch", lambda d: {"007860": 2650000.0})
+    monkeypatch.setattr(brc, "seconds_to_resume", lambda now: 0)
+    monkeypatch.setattr("scripts.resync_kis_adjusted._fetch_window", lambda *a, **k: [])
+
+    assert brc.main(["--overwrite"]) == 0
+    assert pl.read_parquet(tmp_path / "007860.parquet")["raw_close"].to_list() == [2650000.0]
+
+
 def test_krx_zero_close_is_no_value():
     assert krx_raw_closes("X", "a", "b", lambda *_: {"20240104": 0.0, "20240105": 5000.0}) == {"20240105": 5000.0}
 

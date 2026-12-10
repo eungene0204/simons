@@ -278,8 +278,11 @@ def main(argv=None) -> int:
     if not wanted and paths:       # 전 종목: 날짜 단위로 한 번에 받는다
         all_days: set[str] = set()
         for p in paths:
-            all_days.update(pl.read_parquet(p, columns=["date"])["date"].cast(pl.Datetime("us"))
-                            .dt.strftime("%Y%m%d").to_list())
+            try:
+                all_days.update(pl.read_parquet(p, columns=["date"])["date"].cast(pl.Datetime("us"))
+                                .dt.strftime("%Y%m%d").to_list())
+            except Exception as e:  # noqa: BLE001 — 날짜 칸이 문자열인 시험 파일(TEST_STOCK) 등은 뺀다
+                print(f"[경고] {p.stem} 날짜를 읽지 못해 거래일 목록에서 뺀다: {type(e).__name__}", flush=True)
         print(f"[KRX] 거래일 {len(all_days):,}일 받기 시작", flush=True)
         long = collect_krx_days(sorted(all_days), pykrx_day_fetch, _DAY_CACHE_DIR, sleep=_KRX_SLEEP, pause=pause)
         by_symbol = {k[0]: v for k, v in long.partition_by("symbol", as_dict=True).items()}
