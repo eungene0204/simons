@@ -439,15 +439,11 @@ def update_ohlcv_incremental(symbol, data_dir):
         return True
 
     except Exception as e:
-        print(f"[WARNING] Failed to update {symbol} incrementally: {e}")
-        print(f"[INFO] Attempting full re-download for {symbol}...")
-        try:
-            if os.path.exists(file_path):
-                os.remove(file_path)
-            return fetch_and_enrich(symbol, data_dir)
-        except Exception as e2:
-            print(f"[ERROR] Full re-download failed for {symbol}: {e2}")
-            return False
+        # 기존 파일을 지우고 전체를 다시 받지 않는다 — KRX 종목별 시세는 최근 약 3,000거래일
+        # (2014-09-23~)만 줘서, 재다운로드는 그 이전 이력을 조용히 지운다(2026-10~12 KRX 로그인
+        # 장애 기간에 현존 종목 492곳이 이렇게 잘렸다). 이 종목은 건너뛰고 다음 동기화가 이어 붙인다.
+        print(f"[WARNING] Failed to update {symbol} incrementally (kept existing file): {e}")
+        return False
 
 def validate_stock_list(stocks: list) -> list[str]:
     """알려진 주요 종목을 기준으로 데이터 정합성을 검증한다. 문제 목록을 반환한다."""
