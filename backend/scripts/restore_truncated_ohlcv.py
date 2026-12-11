@@ -9,6 +9,9 @@
   (현재/백업)이 일정할 때만 그 비율로 옛 행의 시가·고가·저가·종가를 곱하고 거래량을 나눈다
   (corporate_action_adjust.readjust와 같은 규칙). 비율이 흔들리거나 이음매 수익률이 백업과
   어긋나면 붙이지 않고 보고한다.
+- 재다운로드 때 통째로 사라진 칸(dividends·market_cap 등)은 되살린다: 옛 행은 백업 값, 현재 구간은
+  총액·비율 칸만 백업의 같은 날 값. 현재 구간 주당 배당은 비워 두고 scripts/backfill_dividends.py로
+  다시 만든다. 현재 파일에서 형식이 빈(Null) 칸은 백업 형식으로 넓힌다.
 - 백업 뒤에 생긴 칸은 비워 두고, 실제 종가(raw_close)만 KRX 날짜별 캐시
   (data/.raw_close_krx_days/YYYY.parquet)에서 채운다.
 
@@ -72,27 +75,48 @@ def restore_symbol(cur: pl.DataFrame, bak: pl.DataFrame, raw: pl.DataFrame | Non
             *([(pl.col("volume") / scale).alias("volume")] if "volume" in pre.columns else []),
         )
 
-    rep["dropped_cols"] = sorted(set(pre.columns) - set(cur.columns))
+    # 결과 칸: 현재 칸 + 재다운로드 때 함께 사라진 백업 전용 칸(dividends·market_cap 등).
+    # 현재 파일에서 형식이 비어 있는(Null) 칸은 백업 형식으로 넓힌다(값 손실 방지).
+    bak_only = [c for c in pre.columns if c not in cur.columns]
+    schema = {c: (pre.schema[c] if cur.schema[c] == pl.Null and c in pre.columns else cur.schema[c])
+              for c in cur.columns}
+    schema.update({c: pre.schema[c] for c in bak_only})
+    cols = list(schema)
+    rep["restored_cols"] = bak_only
     added = sorted(set(cur.columns) - set(pre.columns))
     rep["added_null_cols"] = added
-    pre = pre.with_columns([pl.lit(None).cast(cur.schema[c]).alias(c) for c in added])
-    before_nonnull = {c: pre[c].null_count() for c in cur.columns}
-    pre = pre.select([pl.col(c).cast(cur.schema[c], strict=False) for c in cur.columns])
-    lost = [c for c in cur.columns if pre[c].null_count() != before_nonnull[c]]
+    if scale != 1.0 and "dividends" in bak_only:   # 주당 배당도 가격과 같은 수정 기준으로
+        pre = pre.with_columns((pl.col("dividends") * scale).alias("dividends"))
+    pre = pre.with_columns([pl.lit(None).cast(schema[c]).alias(c) for c in added])
+    before_nulls = {c: pre[c].null_count() for c in cols}
+    pre = pre.select([pl.col(c).cast(schema[c], strict=False) for c in cols])
+    lost = [c for c in cols if pre[c].null_count() != before_nulls[c]]
     if lost:
         return None, {**rep, "status": "cast_lost_values", "cols": lost}
 
+    # 현재 구간: 기존 값은 그대로, 사라진 칸 중 총액·비율 칸만 백업의 같은 날 값으로 되살린다.
+    # 주당 값(dividends)은 그 사이 수정 기준이 바뀌었을 수 있어 비워 두고 배당 백필로 다시 만든다.
+    cur_x = cur.select([pl.col(c).cast(schema[c]) for c in cur.columns])
+    fill = [c for c in bak_only if c != "dividends"]
+    if fill:
+        cur_x = cur_x.join(bak.select("date", *[pl.col(c).cast(schema[c]) for c in fill]),
+                           on="date", how="left")
+    cur_x = cur_x.with_columns([pl.lit(None).cast(schema[c]).alias(c) for c in bak_only if c not in fill])
+    cur_x = cur_x.select(cols)
+    rep["current_filled"] = {c: len(cur_x) - cur_x[c].null_count() for c in fill}
+
     if raw is not None and "raw_close" in cur.columns and not raw.is_empty():
         pre = (pre.drop("raw_close")
-               .join(raw.select(pl.col("date").cast(cur.schema["date"]),
-                                pl.col("raw_close").cast(cur.schema["raw_close"])), on="date", how="left")
-               .select(cur.columns))
+               .join(raw.select(pl.col("date").cast(schema["date"]),
+                                pl.col("raw_close").cast(schema["raw_close"])), on="date", how="left")
+               .select(cols))
         rep["raw_close_filled"] = len(pre) - pre["raw_close"].null_count()
 
-    out = pl.concat([pre, cur]).sort("date")
+    out = pl.concat([pre, cur_x]).sort("date")
     if out["date"].n_unique() != len(out):
         return None, {**rep, "status": "duplicate_dates"}
-    if not out.filter(pl.col("date") >= cur_min).equals(cur.sort("date")):
+    kept = out.filter(pl.col("date") >= cur_min).select(cur.columns)
+    if not kept.equals(cur.sort("date").select([pl.col(c).cast(schema[c]) for c in cur.columns])):
         return None, {**rep, "status": "current_rows_changed"}
     rep["status"] = "ok"
     rep["new_min"] = str(out["date"].min())[:10]

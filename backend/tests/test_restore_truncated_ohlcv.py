@@ -77,3 +77,29 @@ def test_nothing_to_prepend_when_backup_not_older():
     cur = _current(closes, start=0)
     out, rep = rt.restore_symbol(cur, _backup(closes))
     assert out is None and rep["status"] == "nothing_to_prepend"
+
+
+def test_null_typed_current_column_takes_backup_values():
+    closes = [100.0 + i for i in range(80)]
+    bak = _backup(closes).with_columns(eps_growth_status=pl.lit("ok"))
+    cur = _current(closes).with_columns(eps_growth_status=pl.lit(None))   # 재다운로드가 Null 형식으로 만든 칸
+    assert cur.schema["eps_growth_status"] == pl.Null
+    out, rep = rt.restore_symbol(cur, bak)
+    assert rep["status"] == "ok"
+    assert out["eps_growth_status"][0] == "ok"
+    assert out.filter(pl.col("date") >= cur["date"].min())["eps_growth_status"].null_count() == 40
+
+
+def test_columns_lost_by_redownload_are_restored():
+    closes = [100.0 + i for i in range(80)]
+    divs = [0.0] * 80
+    divs[10], divs[60] = 3.0, 4.0
+    bak = _backup(closes).with_columns(dividends=pl.Series(divs), dividend_yield=pl.lit(0.02))
+    cur = _current(closes, scale=2.0).drop("market_cap")                 # 재다운로드가 칸을 잃음
+    out, rep = rt.restore_symbol(cur, bak)
+    assert rep["status"] == "ok"
+    assert set(rep["restored_cols"]) == {"dividends", "dividend_yield", "market_cap"}
+    assert out["dividends"][10] == 6.0                                    # 옛 행 주당 배당은 수정 기준 맞춤
+    assert out["dividends"][60] is None                                   # 현재 구간 주당 값은 배당 백필 몫
+    assert out["market_cap"].null_count() == 0                            # 총액 칸은 같은 날 백업 값
+    assert out["dividend_yield"][60] == 0.02
