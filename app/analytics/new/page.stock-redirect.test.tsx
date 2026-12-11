@@ -23,6 +23,12 @@ vi.mock("@/components/strategy/StrategyExampleTabs", () => ({
   StrategyExampleTabs: () => <div>예시 전략</div>,
 }));
 
+// 예시 서랍은 날짜마다 '오늘 둘러볼 예시'를 바꿔 보여 준다 — 그날 예시 문구가 아래 부정 단언
+// ('상위 5종목' 등)과 겹치면 날짜에 따라 실패한다(2026-12-11 CI). 이 테스트의 대상이 아니라 막아 둔다.
+vi.mock("@/components/strategy/lab/ExampleCardsDrawer", () => ({
+  default: () => <div>예시 서랍</div>,
+}));
+
 vi.mock("@/components/strategy/StrategyWaveBackground", () => ({
   StrategyWaveBackground: () => <div>배경</div>,
 }));
