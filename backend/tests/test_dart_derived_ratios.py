@@ -7,6 +7,12 @@ import pytest
 import engine.fundamental_fetcher as ff
 
 
+@pytest.fixture(autouse=True)
+def _no_real_prices(tmp_path, monkeypatch):
+    """로컬에 있는 실제 가격 파일이 결과를 우연히 맞추지 않게 한다(CI에는 없다)."""
+    monkeypatch.setattr(ff, "_OHLCV_DIR", tmp_path / "no_prices")
+
+
 def _row(section, account_id, name, current, prior=""):
     return {"sj_div": section, "account_id": account_id, "account_nm": name,
             "thstrm_amount": str(current), "frmtrm_amount": str(prior)}
@@ -231,6 +237,7 @@ def test_repair_restores_backup_without_touching_current_values():
 
 def test_refetch_window_reaches_back_to_the_last_year_with_bps(tmp_path, monkeypatch):
     """KIS가 최근 해를 안 준 종목도 주가 기준을 비교할 해가 겹쳐야 증가율이 맞다."""
+    monkeypatch.setattr(ff, "_price_adjustment_factor", lambda symbol, year_end: 5.0)
     monkeypatch.setattr(ff, "_CACHE_DIR", tmp_path)
     (tmp_path / "018470.json").write_text(json.dumps({
         "symbol": "018470", "fetched_at": "2026-01-01T00:00:00", "fundamentals": [
