@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts.build_stock_master import (  # noqa: E402
     DelistingSourceUnavailable,
+    _DELISTING_FLOOR,
     _KST,
     _OUT_PATH,
     _load_active,
@@ -87,7 +88,7 @@ def refresh(master: dict, coverage: dict, active: dict, delisted: dict) -> dict:
     stocks = sorted(rows.values(), key=lambda s: s["symbol"])
     return {
         "generatedAt": datetime.now(_KST).isoformat(),
-        "delistingFloor": master.get("delistingFloor"),
+        "delistingFloor": _DELISTING_FLOOR,
         "counts": {
             "total": len(stocks),
             "active": sum(1 for s in stocks if not s.get("delistingDate")),

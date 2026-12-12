@@ -40,6 +40,7 @@ US_UNIVERSE_SURVIVORSHIP = "미국 유니버스는 현재 상장 종목 기준�
 INDEX_UNIVERSE_CURRENT_LIST = "지수 유니버스는 현재 구성종목 명부 기준입니다 — 과거의 편입·편출은 반영되지 않습니다."
 US_INDUSTRY_CURRENT_CLASSIFICATION = "업종({0}) 필터는 현재 분류 기준입니다 — 기간 중의 업종 재분류는 반영되지 않습니다."
 DELISTING_HISTORY_FLOOR = "상장폐지 종목 이력은 {0}부터 반영됩니다 — 그 이전 구간은 현재 생존 종목만으로 구성돼 결과가 실제보다 유리할 수 있습니다(생존 편향)."
+DELISTED_FUNDAMENTALS_FLOOR = "{0} 이전에 상장폐지된 종목은 재무 자료가 없어, 재무 조건·순위를 쓰는 전략에서는 그 종목들이 후보에서 빠집니다 — 그 이전 구간의 결과가 실제보다 유리할 수 있습니다(생존 편향)."
 ETF_UNIVERSE_SURVIVORSHIP = "ETF 유니버스는 현재 상장 ETF만 포함합니다 — 기간 중 상장폐지된 ETF는 빠져 있어 생존 편향 가능성이 있습니다."
 ETF_THEME_NOT_FOUND = "'{0}' 테마와 이름이 일치하는 ETF를 찾지 못해 전체 ETF를 대상으로 백테스트했습니다."
 US_SYMBOLS_SURVIVORSHIP = "미국 데이터에는 상장폐지 종목의 가격 이력이 없습니다 — 테마·지정 종목 백테스트도 현재 상장 종목만으로 구성돼 장기 결과가 실제보다 유리하게 나올 수 있습니다(생존 편향)."

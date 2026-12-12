@@ -37,9 +37,10 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 _OHLCV_DIR = _PROJECT_ROOT / "data" / "ohlcv"
 _OUT_PATH = _PROJECT_ROOT / "data" / "stock-master.json"
 
-# Delisted names older than this are dropped — we have no OHLCV depth for them and
-# they only bloat the file. Our local price history starts ~2013-2016.
-_DELISTING_FLOOR = "2015-01-01"
+# 이 날짜 이전에 폐지된 종목은 싣지 않는다 — 가격 이력을 채운 범위가 여기까지다.
+# 2026-12-12: 2015 → 2005. 2005~2014 폐지 주권의 가격을 KIS 수정주가로 채웠다
+# (scripts/backfill_delisted_ohlcv.py).
+_DELISTING_FLOOR = "2005-01-01"
 _KST = timezone(timedelta(hours=9))
 
 

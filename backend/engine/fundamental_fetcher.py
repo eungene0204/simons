@@ -211,6 +211,19 @@ def _is_recently_confirmed_empty(symbol: str) -> bool:
         return False
 
 
+def _delisted_before_fundamental_sources(symbol: str) -> bool:
+    """재무 출처가 시작되기 전에 폐지돼 조회해도 얻을 것이 없는 종목인가.
+
+    KIS·Naver는 폐지 종목 재무를 주지 않고 DART 재무 API는 2015 사업연도부터다. 이런 종목은
+    부정 캐시(7일)가 만료될 때마다 종목당 8초 안팎·DART 20여 회를 헛되이 쓴다 — 2005~2014 폐지
+    477종목이 한 백테스트에 들어오면 한 시간이 걸리고 DART 일일 한도가 바닥난다(2026-12-12).
+    """
+    from .universe_pit import get_delisting_dates
+
+    delisted = get_delisting_dates([symbol]).get(symbol)
+    return bool(delisted) and delisted < f"{_DART_YEAR_FLOOR}-01-01"
+
+
 def _write_negative_cache(symbol: str) -> None:
     _CACHE_DIR.mkdir(parents=True, exist_ok=True)
     _negative_cache_path(symbol).write_text(
@@ -1350,6 +1363,8 @@ def fetch_fundamentals(symbol: str, retry: int = 2, use_cache: bool = True) -> O
             return cached
         if _is_recently_confirmed_empty(symbol):
             return None
+    if _delisted_before_fundamental_sources(symbol):
+        return None
 
     kis_fetched = _fetch_fundamentals_from_kis(symbol)
     # KIS 미도달(토큰 실패)은 'KIS에 없음'이 아니다 — 아래에서 kis_pending으로 캐시해 다음 날

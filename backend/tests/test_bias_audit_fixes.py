@@ -186,6 +186,32 @@ def test_kr_market_universe_warns_before_delisting_floor(tmp_path, monkeypatch):
     assert any("상장폐지 종목 이력은 2015-01-01부터" in w for w in result["warnings"]), result["warnings"]
 
 
+@pytest.mark.parametrize("start,ranking,warned", [
+    ("2014-01-02", "pbr", True), ("2014-01-02", "return", False), ("2015-01-02", "pbr", False),
+])
+def test_warns_that_old_delisted_names_lack_fundamentals(tmp_path, monkeypatch, start, ranking, warned):
+    """상폐 이력 하한을 2005년으로 내려도(2026-12-12) 재무 전략의 남은 생존 편향은 고지한다."""
+    data_dir = tmp_path / "ohlcv"; data_dir.mkdir()
+    dates = pd.bdate_range(start, periods=40)
+    _write(data_dir / "000100.parquet", dates, [100 + i for i in range(40)])
+    master = tmp_path / "stock-master.json"
+    master.write_text(json.dumps({"delistingFloor": "2005-01-01", "stocks": [
+        {"symbol": "000100", "market": "KOSPI", "delistingDate": None, "shares": 1000,
+         "dataStart": start, "dataEnd": "2026-01-01", "hasOhlcv": True},
+    ]}), encoding="utf-8")
+    monkeypatch.setattr(universe_pit, "_MASTER_PATH", master)
+    universe_pit.reload_master()
+    try:
+        req = _buy_and_hold_req(["IGNORED"], universe_id="kospi",
+                                startDate=start, endDate=str(dates[-1].date()))
+        req["risk_params"].update(ranking_metric=ranking, max_positions=1)
+        result = BacktestEngine(data_dir=str(data_dir)).run_backtest(req)
+    finally:
+        universe_pit.reload_master()
+    assert any("이전에 상장폐지된 종목은 재무 자료가 없어" in w for w in result["warnings"]) is warned
+    assert not any("상장폐지 종목 이력은" in w for w in result["warnings"])
+
+
 # ── 6. AI 검증 구간 종료일 파싱 ──────────────────────────────────────────────
 
 def test_ai_model_val_end_parses_range():

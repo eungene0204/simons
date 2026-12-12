@@ -1611,11 +1611,16 @@ class BacktestEngine:
                                                  _gen or tr.part(rw.MASTER_GENERATED_UNKNOWN)))
                     print(f"[BT-ENGINE] PIT universe 비어 있음(마스터 {_gen}) — "
                           f"현재 상장 목록 {len(symbols)}종목으로 진행(생존 편향 고지)", flush=True)
-                # 상폐 이력은 마스터의 delistingFloor(2015-01-01)부터만 있다 — 그 이전 구간은
+                # 상폐 이력은 마스터의 delistingFloor(2005-01-01)부터만 있다 — 그 이전 구간은
                 # 생존 종목만으로 돌아가므로 조용히 지나가지 않는다.
                 _floor = universe_pit.delisting_floor()
                 if _floor and (_period_start_str is None or _period_start_str < _floor):
                     self.warnings.add(rw.warning(rw.DELISTING_HISTORY_FLOOR, _floor))
+                # 그 뒤 폐지 종목도 2015년 이전 폐지분은 가격만 있고 재무가 없다(DART 재무 API 하한).
+                if ((_period_start_str is None or _period_start_str < data_coverage.DELISTED_FUNDAMENTALS_FROM)
+                        and data_coverage.uses_statement_metrics(_tracked_metrics + _rank_metric_cols)):
+                    self.warnings.add(rw.warning(rw.DELISTED_FUNDAMENTALS_FLOOR,
+                                                 data_coverage.DELISTED_FUNDAMENTALS_FROM))
             elif _is_etf_universe:
                 # ETF 유니버스 — 주식과 혼합하지 않고 ETF 마스터만 조회한다. 마스터는 현재
                 # 상장 ETF만 담으므로(상폐 ETF 미포함) 생존 편향 가능성을 정직하게 알린다.

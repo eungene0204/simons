@@ -27,6 +27,12 @@ from .signals import FUNDAMENTAL_CIDS, FUNDAMENTAL_LABELS
 # 값의 존재가 종목/기간에 따라 달라지는 데이터 의존 지표 = 펀더멘털 지표.
 _DATA_DEPENDENT_METRICS = set(FUNDAMENTAL_CIDS)
 
+# 이 날짜 전에 폐지된 종목은 가격만 있고 재무가 없다 — DART 재무 API가 2015 사업연도부터다.
+DELISTED_FUNDAMENTALS_FROM = "2015-01-01"
+# 재무제표 없이 가격·시가총액·배당 기록만으로 값이 나오는 지표 — 폐지 종목에도 있다.
+_NON_STATEMENT_METRICS = {"market_cap", "raw_close", "dividend_yield", "dividend_growth",
+                          "dividend_streak_years"}
+
 # 커버리지가 이 값 미만이면 '부분 사용'으로 분류하고 경고 후보로 본다.
 _PARTIAL_PERIOD_THRESHOLD = 95.0
 # 필터 조건인데 이 값 미만이면 결과 해석 주의 경고를 낸다.
@@ -66,6 +72,11 @@ def tracked_metrics(entry_group: Optional[Dict], exit_group: Optional[Dict]) -> 
         if cid in _DATA_DEPENDENT_METRICS and cid not in seen:
             seen[cid] = None
     return list(seen)
+
+
+def uses_statement_metrics(metrics: List[str]) -> bool:
+    """재무제표가 있어야 값이 나오는 지표를 하나라도 쓰는가(조건·랭킹 지표 키 목록)."""
+    return any(m in _DATA_DEPENDENT_METRICS and m not in _NON_STATEMENT_METRICS for m in metrics)
 
 
 def symbol_stats(pdf: pd.DataFrame, metrics: List[str]) -> Dict[str, Dict[str, Any]]:

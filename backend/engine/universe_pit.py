@@ -312,7 +312,8 @@ def resolve_symbols(universe_id: Optional[str], start: Optional[str], end: str) 
     markets, _ = parse_universe_markets(universe_id)
     if not markets:
         return None
-    lo = start or _DEFAULT_START_FLOOR
+    # 시작일이 없으면(전체 기간) 상폐 이력을 채운 하한부터 — 고지 문구와 같은 값을 쓴다.
+    lo = start or delisting_floor() or _DEFAULT_START_FLOOR
     target = set(markets)
     symbols = [
         s["symbol"] for s in _load_master()
