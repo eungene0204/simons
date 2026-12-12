@@ -71,12 +71,13 @@ def test_old_delisted_names_never_trigger_live_fundamental_fetch(master, tmp_pat
     """출처가 없는 옛 폐지 종목 수백 개가 백테스트 한 번에 실시간 조회를 쏟아내지 않는다."""
     monkeypatch.setattr(fundamental_fetcher, "_CACHE_DIR", tmp_path / "cache")
     called = []
-    monkeypatch.setattr(fundamental_fetcher, "_fetch_fundamentals_from_kis",
-                        lambda s: called.append(s) or [])
     monkeypatch.setattr(fundamental_fetcher, "_fetch_fundamentals_from_naver", lambda *a: None)
-    monkeypatch.setattr(fundamental_fetcher, "_fetch_cash_flow_from_dart", lambda s: None)
+    monkeypatch.setattr(fundamental_fetcher, "_fetch_cash_flow_from_dart",
+                        lambda s, **window: called.append((s, window)))
     assert fundamental_fetcher.fetch_fundamentals(symbol) is None
     assert bool(called) is asks
+    if symbol == "000360":  # 폐지된 해까지만 묻는다
+        assert called == [("000360", {"end_year": 2015})]
 
 
 @pytest.mark.parametrize("metrics,expected", [

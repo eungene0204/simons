@@ -1,8 +1,8 @@
 """
 Fundamental enrichment helpers.
 
-KIS financial-ratio API is the primary source for annual ratio data.
-Naver Finance is the fallback, and OpenDART provides operating cash flow for PCR.
+OpenDART 사업보고서가 연간 재무의 1차 출처이고(비율·주당 지표는 derive_dart_ratios), Naver Finance가
+보충한다. KIS 재무분석 API는 2026-11-11 종료됐으며 그때까지 받아 둔 값만 캐시에서 이어 쓴다.
 """
 
 import os
@@ -41,6 +41,7 @@ _DART_PENDING_RETRY_DAYS = 1
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 _CACHE_DIR = _PROJECT_ROOT / "data" / "fundamentals"
+_OHLCV_DIR = _PROJECT_ROOT / "data" / "ohlcv"
 _DART_CORP_CODE_PATH = _PROJECT_ROOT / "data" / "dart_corpcode.json"
 _DART_YEAR_FLOOR = 2015
 _DART_ANNUAL_REPORT_CODE = "11011"
@@ -256,6 +257,20 @@ def _read_cache(symbol: str) -> Optional[List[Dict]]:
         return None
 
 
+def read_cached_records(symbol: str) -> List[Dict]:
+    """만료 여부와 무관하게 캐시에 남아 있는 연간 레코드(없으면 []).
+
+    KIS 재무분석 API가 2026-11-11에 종료돼 그때까지 받아 둔 EPS·BPS 등은 다시 받을 수 없다.
+    캐시가 만료됐다고 버리고 새로 쓰면 과거 값이 사라지므로(상장 1,146종목 실측), 재조회는
+    언제나 이 레코드 위에 덧쓴다.
+    """
+    try:
+        records = json.loads(_cache_path(symbol).read_text(encoding="utf-8")).get("fundamentals")
+        return [dict(r) for r in records or [] if r.get("year_end")]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
 def is_dart_pending(symbol: str) -> bool:
     """캐시가 DART 한도 소진으로 미완성 상태인지(수리 스크립트의 대상 선별용)."""
     path = _cache_path(symbol)
@@ -267,13 +282,11 @@ def is_dart_pending(symbol: str) -> bool:
         return False
 
 
-def _write_cache(symbol: str, fundamentals: List[Dict], *, dart_pending: bool = False,
-                 kis_pending: bool = False) -> None:
+def _write_cache(symbol: str, fundamentals: List[Dict], *, dart_pending: bool = False) -> None:
     """펀더멘털 데이터를 로컬 JSON 캐시에 저장한다.
 
-    dart_pending=True는 DART 단계를 한도 소진으로 못 마쳤다는 표시, kis_pending=True는 KIS
-    단계를 토큰 실패로 못 마쳤다는 표시다 — 값 자체(있는 쪽)는 쓸 수 있되 _read_cache가
-    다음 날 만료로 취급해 재조회하게 한다.
+    dart_pending=True는 DART 단계를 한도 소진으로 못 마쳤다는 표시다 — 값 자체는 쓸 수 있되
+    _read_cache가 다음 날 만료로 취급해 재조회하게 한다.
     """
     _CACHE_DIR.mkdir(parents=True, exist_ok=True)
     path = _cache_path(symbol)
@@ -284,8 +297,6 @@ def _write_cache(symbol: str, fundamentals: List[Dict], *, dart_pending: bool = 
     }
     if dart_pending:
         payload["dart_pending"] = True
-    if kis_pending:
-        payload["kis_pending"] = True
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
@@ -397,89 +408,6 @@ ANNUAL_FUNDAMENTAL_STATUS_KEYS = [
     "operating_income_growth_status", "net_income_growth_status",
     "eps_growth_status", "ebitda_growth_status", "ocf_growth_status", "fcf_growth_status",
 ]
-
-# KIS finance endpoints → {response_field: our_key}. Three endpoints, merged by year-end.
-_KIS_FINANCIAL_RATIO_MAP = {
-    "eps": "eps", "bps": "bps", "roe_val": "roe_or_gpa", "lblt_rate": "debt_ratio",
-    "sps": "sps", "grs": "revenue_growth", "bsop_prfi_inrt": "operating_income_growth",
-    "ntin_inrt": "net_income_growth", "rsrv_rate": "reserve_ratio",
-}
-_KIS_PROFIT_RATIO_MAP = {
-    "cptl_ntin_rate": "roa", "sale_ntin_rate": "net_margin", "sale_totl_rate": "gross_margin",
-}
-_KIS_STABILITY_RATIO_MAP = {
-    "crnt_rate": "current_ratio", "quck_rate": "quick_ratio",
-}
-# other-major-ratios: EBITDA(억원)·EV/EBITDA(배). ev_ebitda는 0.00을 '데이터 없음' 센티널로
-# 쓰므로(2010년 이전) 아래 _sanitize에서 비양수 값을 제거한다.
-_KIS_OTHER_RATIO_MAP = {
-    "ebitda": "ebitda", "ev_ebitda": "ev_ebitda",
-}
-_KIS_FINANCE_ENDPOINTS = [
-    ("financial-ratio", "FHKST66430300", _KIS_FINANCIAL_RATIO_MAP),
-    ("profit-ratio", "FHKST66430400", _KIS_PROFIT_RATIO_MAP),
-    ("stability-ratio", "FHKST66430600", _KIS_STABILITY_RATIO_MAP),
-    ("other-major-ratios", "FHKST66430500", _KIS_OTHER_RATIO_MAP),
-]
-# 영업이익률(operating_margin)은 KIS 재무비율 3종에 없어 손익계산서(income-statement)의
-# 영업이익(bsop_prti)/매출액(sale_account)으로 직접 계산한다.
-_KIS_INCOME_STATEMENT = ("income-statement", "FHKST66430200")
-
-
-def _parse_kis_ratio_output(output: list, field_map: Dict[str, str]) -> Dict[str, Dict]:
-    """KIS finance output rows → {year_end: {our_key: value}} per ``field_map``."""
-    by_year: Dict[str, Dict] = {}
-    if not isinstance(output, list):
-        return by_year
-    for row in output:
-        if not isinstance(row, dict):
-            continue
-        year_end = _parse_kis_stac_yymm(str(row.get("stac_yymm", "")).strip())
-        if not year_end:
-            continue
-        bucket = by_year.setdefault(year_end, {})
-        for src, key in field_map.items():
-            if key in bucket:  # first endpoint to provide a key wins (no overwrite)
-                continue
-            val = _parse_number(str(row.get(src, "")).strip())
-            if val is not None:
-                bucket[key] = val
-    return by_year
-
-
-def _parse_kis_financial_ratio_output(output: list[dict]) -> Optional[List[Dict]]:
-    """Parse a single financial-ratio output into the fundamentals list (kept for callers)."""
-    by_year = _parse_kis_ratio_output(output, _KIS_FINANCIAL_RATIO_MAP)
-    result = [{"year_end": d, **vals} for d, vals in sorted(by_year.items(), reverse=True) if vals]
-    return result or None
-
-
-def _parse_kis_income_statement(output: list) -> Dict[str, Dict]:
-    """KIS 손익계산서 rows → {year_end: {"operating_margin", "ebit", "_revenue"}}.
-
-    ebit(raw 영업이익)은 EV/EBIT 계산에, _revenue(매출액)는 net_margin과 결합해 순이익을
-    유도(_compute_derived_annual_metrics)하는 데 쓰인다 — _revenue는 내부용이라
-    ANNUAL_FUNDAMENTAL_KEYS에 없고, 화면/필터에는 노출되지 않는다.
-    """
-    by_year: Dict[str, Dict] = {}
-    if not isinstance(output, list):
-        return by_year
-    for row in output:
-        if not isinstance(row, dict):
-            continue
-        year_end = _parse_kis_stac_yymm(str(row.get("stac_yymm", "")).strip())
-        if not year_end:
-            continue
-        sale = _parse_number(str(row.get("sale_account", "")).strip())
-        op = _parse_number(str(row.get("bsop_prti", "")).strip())
-        if sale and op is not None:
-            by_year[year_end] = {
-                "operating_margin": round(op / sale * 100.0, 2),
-                "ebit": op,
-                "_revenue": sale,
-            }
-    return by_year
-
 
 def _parse_dart_receipt_date(receipt_no: object) -> Optional[str]:
     """Return the filing date encoded in a 14-digit OpenDART receipt number."""
@@ -672,6 +600,219 @@ def parse_dart_ncav_inputs(rows: list) -> Dict[str, float]:
     if liabilities is not None:
         out["total_liabilities"] = liabilities
     return out
+
+
+_DART_OPERATING_INCOME_IDS = {"dart_OperatingIncomeLoss", "ifrs-full_ProfitLossFromOperatingActivities"}
+_DART_OPERATING_INCOME_NAMES = {"영업이익", "영업이익(손실)"}
+_DART_GROSS_PROFIT_IDS = {"ifrs-full_GrossProfit", "ifrs_GrossProfit"}
+_DART_ASSETS_IDS = {"ifrs-full_Assets", "ifrs_Assets"}
+_DART_CURRENT_LIABILITIES_IDS = {"ifrs-full_CurrentLiabilities", "ifrs_CurrentLiabilities"}
+_DART_DEPRECIATION_NAME = re.compile(r"상각비")
+_DART_NOT_DEPRECIATION_NAME = re.compile(r"대손|할인|사채|이자")
+# 자산총계가 이보다 작으면 원문이 원이 아닌 단위(백만원 등)로 제출된 것이다(아남전자 008700 실측).
+_DART_MIN_TOTAL_ASSETS = 1e9
+
+
+def _dart_current_and_prior(rows: list, sections: tuple, ids: set, names: frozenset = frozenset()
+                            ) -> Tuple[Optional[float], Optional[float]]:
+    """(당기, 전기) 금액 — 계정ID 우선, 없으면 계정명 정확 일치."""
+    for match in (lambda i, n: i in ids, lambda i, n: n in names):
+        for row in rows if isinstance(rows, list) else []:
+            if not isinstance(row, dict) or row.get("sj_div") not in sections:
+                continue
+            name = re.sub(r"\s+", "", str(row.get("account_nm", "")))
+            current = _parse_number(str(row.get("thstrm_amount", "")))
+            if current is not None and match(str(row.get("account_id", "")).strip(), name):
+                return current, _parse_number(str(row.get("frmtrm_amount", "")))
+    return None, None
+
+
+def derive_dart_ratios(rows: list, issued: Optional[float] = None, treasury: float = 0.0,
+                       average_issued: Optional[float] = None) -> Dict[str, float]:
+    """DART 사업보고서 재무제표 → KIS 재무분석 API가 주던 비율·주당 지표.
+
+    정의는 KIS 값과 대조해 정했다(2025 사업연도 150종목, 2026-12-12): 부채비율·순이익률·매출증가율
+    98~99%, ROA(기초·기말 평균 자산) 97%, 유동비율 97%, ROE(지배주주순이익 ÷ 지배주주지분의 기초·기말
+    평균) 97%, BPS(지배주주지분 ÷ (발행주식 − 자사주)) 91%, EPS·SPS(÷ 평균 발행주식, 우선주 포함)
+    5% 이내 93~94%, EBITDA 93%(1% 이내, 상각비를 적은 27종목). 일치율이 낮은 당좌비율(45%)·유보율(66%)·EV/EBITDA는 만들지 않는다 — 결측이면
+    필터가 제외하지만 틀린 값은 거짓 통과시킨다.
+
+    주식 수는 호출자가 **수정주가 기준**으로 환산해 넘긴다(dart_adjusted_shares). 자본잠식이면 부채비율·ROE를
+    만들지 않는다(음수 비율이 '≤ N' 조건을 통과한다).
+    """
+    income = _DART_OWNER_NET_INCOME_SECTIONS
+    assets, assets0 = _dart_current_and_prior(rows, ("BS",), _DART_ASSETS_IDS, frozenset({"자산총계"}))
+    if assets is None or assets < _DART_MIN_TOTAL_ASSETS:
+        return {}
+    equity, equity0 = _dart_current_and_prior(rows, ("BS",), _DART_EQUITY_ACCOUNT_IDS, frozenset({"자본총계"}))
+    owner, owner0 = _dart_current_and_prior(rows, ("BS",), _DART_EQUITY_OWNERS_ACCOUNT_IDS)
+    if owner is None:
+        owner, owner0 = equity, equity0
+    liabilities, _ = _dart_current_and_prior(
+        rows, ("BS",), _DART_TOTAL_LIABILITIES_ACCOUNT_IDS, frozenset({"부채총계"}))
+    current_assets, _ = _dart_current_and_prior(rows, ("BS",), _DART_CURRENT_ASSETS_ACCOUNT_IDS)
+    current_liabilities, _ = _dart_current_and_prior(rows, ("BS",), _DART_CURRENT_LIABILITIES_IDS)
+    revenue, revenue0 = _dart_current_and_prior(
+        rows, income, _DART_REVENUE_ACCOUNT_IDS, frozenset({"매출액", "영업수익", "수익(매출액)"}))
+    operating, _ = _dart_current_and_prior(
+        rows, income, _DART_OPERATING_INCOME_IDS, frozenset(_DART_OPERATING_INCOME_NAMES))
+    gross, _ = _dart_current_and_prior(rows, income, _DART_GROSS_PROFIT_IDS)
+    profit, _ = _dart_current_and_prior(rows, income, _DART_PROFIT_LOSS_ACCOUNT_IDS)
+    owner_profit = _parse_dart_owner_net_income(rows)
+    if owner_profit is None and owner == equity:
+        owner_profit = profit  # 별도재무제표 또는 비지배지분 없음
+
+    out: Dict[str, float] = {}
+
+    def put(key: str, numerator, denominator, scale: float = 100.0, digits: int = 2) -> None:
+        if numerator is not None and denominator is not None and denominator > 0:
+            out[key] = round(numerator / denominator * scale, digits)
+
+    put("debt_ratio", liabilities, equity)
+    put("roa", profit, (assets + assets0) / 2 if assets0 else None)
+    if owner is not None and owner > 0 and owner0:
+        put("roe_or_gpa", owner_profit, (owner + owner0) / 2)
+    put("current_ratio", current_assets, current_liabilities)
+    put("net_margin", profit, revenue)
+    put("gross_margin", gross, revenue)
+    put("operating_margin", operating, revenue)
+    if revenue is not None:
+        put("revenue_growth", revenue - revenue0 if revenue0 is not None else None, revenue0)
+    if operating is not None:
+        out["ebit"] = round(operating / 1e8, 2)
+        depreciation = [
+            abs(amount) for _, name, amount in _iter_dart_rows(rows, ("CF",))
+            if _DART_DEPRECIATION_NAME.search(name) and not _DART_NOT_DEPRECIATION_NAME.search(name)
+        ]
+        if depreciation:  # 현금흐름표에 상각비를 펼쳐 적은 회사만(약 20%) — 없으면 만들지 않는다
+            out["ebitda"] = round((operating + sum(depreciation)) / 1e8, 2)
+    if issued and issued > treasury:
+        put("bps", owner, issued - treasury, 1.0, 0)
+        average = average_issued or issued
+        put("eps", owner_profit, average, 1.0, 0)
+        put("sps", revenue, average, 1.0, 0)
+    return out
+
+
+_PER_SHARE_KEYS = ("eps", "bps", "sps")
+
+
+def _align_per_share(symbol: str, base: List[Dict], fresh: Dict[str, Dict]) -> None:
+    """받아 둔 주당 지표(base)와 새 출처(fresh, {결산일: 값})의 주가 기준을 하나로 맞춘다(제자리 수정).
+
+    주당 지표는 받은 시점의 주식 수 기준이라 그 뒤 병합·감자·분할이 있으면 새 값과 어긋난다. 한 해만
+    다르면 이듬해 EPS 증가율이 거짓이 되므로 언제나 **한쪽의 모든 해**를 환산한다. 최근 겹치는 해의
+    BPS가 25% 넘게 벌어졌을 때, 그 배율이 실제 병합·분할 배율과 맞으면 받아 둔 값이 옛 기준이라 환산한다.
+    맞지 않으면 어느 쪽이 왜 틀렸는지 모르므로 다시 받을 수 없는 받아 둔 값을 두고 새 주당 지표를
+    버린다 — 결측이면 필터가 제외하지만 근거 없이 환산한 값은 캐시에 남아 계속 이긴다.
+    """
+    known = {r["year_end"]: r["bps"] for r in base if r.get("bps")}
+    shared = [y for y, values in fresh.items() if values.get("bps") and known.get(y)]
+    if not shared:
+        return
+    latest = max(shared)
+    scale = fresh[latest]["bps"] / known[latest]
+    if scale <= 0 or 0.8 <= scale <= 1.25:
+        return
+    stale = 0.8 <= scale / _price_adjustment_factor(symbol, latest) <= 1.25
+    for record in (base if stale else fresh.values()):
+        for key in _PER_SHARE_KEYS:
+            if not stale:
+                record.pop(key, None)
+            elif record.get(key) is not None:
+                record[key] = round(record[key] * scale, 2)
+
+
+def merge_dart_records(symbol: str, previous: List[Dict], dart: Optional[List[Dict]]) -> List[Dict]:
+    """받아 둔 레코드 위에 DART 레코드를 얹고, 빈 지표만 DART 계산값(`_ratios`)으로 채운다.
+
+    - 받아 둔 KIS 비율·주당 지표가 DART 계산값을 이긴다(KIS는 다시 받을 수 없다).
+    - KIS 0 자리표시자는 값이 아니라 빈 칸이다(FR-BT-052k) — 남겨 두면 영구히 승계된다.
+    - 주당 지표의 주가 기준은 _align_per_share가 맞춘다.
+    """
+    ratio_keys = {*_PER_SHARE_KEYS, "debt_ratio", "roe_or_gpa", "reserve_ratio", "roa", "net_margin",
+                  "gross_margin", "operating_margin", "current_ratio", "quick_ratio", "revenue_growth",
+                  "ebit", "ebitda", "ev_ebitda"}
+    base = []
+    for record in previous:
+        blank = is_kis_placeholder_record(record)
+        base.append({k: v for k, v in record.items()
+                     if v is not None and not (blank and v == 0 and k in ratio_keys)})
+    dart = [dict(r) for r in dart or []]
+    ratios = {r["year_end"]: dict(r.pop("_ratios", {})) for r in dart}
+    _align_per_share(symbol, base, ratios)
+
+    merged = _merge_fundamental_records(base, dart) or []
+    for record in merged:
+        for key, value in ratios.get(record["year_end"], {}).items():
+            record.setdefault(key, value)
+    return merged
+
+
+def _price_adjustment_factor(symbol: str, year_end: str) -> float:
+    """결산일 이후의 병합·감자·분할 누적 배율(5:1 병합이면 5). 없거나 알 수 없으면 1."""
+    return _share_basis(symbol, year_end)[0]
+
+
+def _share_basis(symbol: str, year_end: str) -> Tuple[float, Optional[float]]:
+    """(결산일 이후 누적 배율, 결산일의 상장주식 수).
+
+    두 곳에서 나온다. ① 출처가 이미 조정한 것 = 결산일의 수정종가 ÷ 실제종가. ② 출처가 조정하지 않아
+    종가에 점프로 남은 것(로더가 실행 중 보정하는 그 점프) = 그날 상장주식 수(시가총액 ÷ 실제종가)의
+    변화. 점프 크기는 재개일 등락이 섞이지만 주식 수 비율은 정확하다(003060: 점프 13.86, 실제 15).
+    주식 수가 같은 방향으로 움직이지 않은 점프는 병합이 아니라 실제 급등락이다. ①에서도 주식 수가
+    그대로인 병합 방향 조정은 뺀다 — 장기 거래정지 뒤 재개 기준가격이다(서희건설 035890 1.97배).
+    """
+    try:
+        prices = pd.read_parquet(_OHLCV_DIR / f"{symbol}.parquet",
+                                 columns=["date", "close", "raw_close", "market_cap"]).reset_index(drop=True)
+        dates = pd.to_datetime(prices["date"])
+        adjusted = (prices["close"] / prices["raw_close"].where(prices["raw_close"] > 0))[
+            dates <= pd.Timestamp(year_end)].dropna()
+        factor = float(adjusted.iloc[-1]) if len(adjusted) else 1.0
+        jump = prices["close"] / prices["close"].shift()
+        shares = prices["market_cap"] / prices["raw_close"].where(prices["raw_close"] > 0)
+        ratio = shares.shift() / shares
+        unadjusted = (dates > pd.Timestamp(year_end)) & (
+            ((jump > 1.6) & (ratio > 1.25)) | ((jump < 0.55) & (ratio < 0.8)))
+        factor *= float(ratio[unadjusted].prod())
+        basis = (prices["close"] / prices["raw_close"].where(prices["raw_close"] > 0)).ffill()
+        step = basis.shift() / basis
+        for i in step.index[(dates > pd.Timestamp(year_end)) & (step > 1.25)]:
+            if basis.loc[max(0, i - 20):i - 1].median() / basis.loc[i:i + 19].median() <= 1.25:
+                continue  # 하루 이틀 어긋났다 돌아온 잡음 — 들어간 쪽과 이미 상쇄된다
+            after = shares.loc[i:i + 5].min()  # 병합은 정지 중에 먼저 반영되기도 해 앞쪽은 1년을 본다
+            if shares.loc[i - 1] / after > 0.95 and shares.loc[max(0, i - 250):i - 1].max() / after < 1.15:
+                factor /= float(step.loc[i])
+        at_year_end = shares[dates <= pd.Timestamp(year_end)].dropna()
+        listed = float(at_year_end.iloc[-1]) * 1e8 if len(at_year_end) else None
+        return (factor if np.isfinite(factor) and factor > 0 else 1.0), listed
+    except (OSError, KeyError, ValueError):
+        return 1.0, None
+
+
+def dart_adjusted_shares(symbol: str, corp_code: str, year: int, year_end: str
+                         ) -> Tuple[Optional[float], float]:
+    """(발행주식 총수, 자사주) — 우선주 포함 합계를 지금 수정주가 기준으로 환산한다."""
+    payload = _fetch_dart_json("stockTotqySttus.json", {
+        "corp_code": corp_code, "bsns_year": str(year), "reprt_code": _DART_ANNUAL_REPORT_CODE})
+    if payload.get("status") not in ("000", "013"):
+        # 한도 소진·통신 실패는 '주식 수 없음'이 아니다 — EPS·BPS 없이 완성본으로 저장되지 않게 한다.
+        raise DartQuotaExhausted(symbol)
+    rows = {re.sub(r"\s+", "", str(r.get("se", ""))): r for r in payload.get("list") or []}
+    total = rows.get("합계")
+    parts = [total] if total and _parse_number(str(total.get("istc_totqy", ""))) else [
+        r for name, r in rows.items() if name not in ("합계", "비고")]
+    issued = sum(_parse_number(str(r.get("istc_totqy", ""))) or 0.0 for r in parts)
+    treasury = sum(_parse_number(str(r.get("tesstk_co", ""))) or 0.0 for r in parts)
+    if issued <= 0:
+        return None, 0.0
+    factor, listed = _share_basis(symbol, year_end)
+    # 결산일과 제출일 사이에 병합하면 보고서가 병합 뒤 주식 수를 적기도 한다(000300 실측) — 또 나누지 않는다.
+    # 5% 안으로 맞을 때만이다: 결산일에 아직 상장되지 않은 유상증자 신주도 같은 방향으로 어긋난다(340930 실측).
+    if listed and abs(issued * factor / listed - 1) < 0.05:
+        factor = 1.0
+    return issued / factor, treasury / factor
 
 
 def compute_ncav(current_assets, total_liabilities) -> Optional[float]:
@@ -927,7 +1068,8 @@ def _fetch_dart_annual_report_periods(corp_code: str) -> Dict[int, Tuple[str, st
 
     조회 시작을 결산연도 하한 그 해로 잡는다 — 12월 결산은 이듬해 3월에 제출하지만
     비12월 결산은 같은 해에 제출하므로(6월 결산 → 9월 제출) 이듬해부터 훑으면 빠진다.
-    실패·쿼터 초과 시 빈 dict(클램프·연도별 결산월 생략 = acc_mt 폴백)."""
+    공시가 없으면 빈 dict(acc_mt 폴백). 실패·쿼터 초과는 DartQuotaExhausted — 올해 공시분을 놓친 채
+    완성본으로 저장되지 않게 한다."""
     periods: Dict[int, Tuple[str, str]] = {}
     page = 1
     while True:
@@ -943,9 +1085,9 @@ def _fetch_dart_annual_report_periods(corp_code: str) -> Dict[int, Tuple[str, st
                 "page_count": "100",
             },
         )
-        if payload.get("status") != "000":
-            break
-        for row in payload.get("list", []):
+        if payload.get("status") not in ("000", "013"):
+            raise DartQuotaExhausted(corp_code)
+        for row in payload.get("list") or []:
             match = _DART_ANNUAL_REPORT_NAME.search(str(row.get("report_nm", "")))
             rcept_dt = re.sub(r"\D", "", str(row.get("rcept_dt", "")))
             if not match or len(rcept_dt) != 8:
@@ -995,8 +1137,11 @@ def _fetch_cash_flow_from_dart(
             fallback_month = dart_fiscal_month(symbol, corp_code)
         return fallback_month
 
-    last_year = end_year if end_year is not None else pd.Timestamp.now().year - 1
+    # 1~9월 결산 회사는 올해 끝난 사업연도를 올해 공시한다 — 공시 목록에 있으면 올해까지 받는다.
+    this_year = pd.Timestamp.now().year
+    last_year = end_year if end_year is not None else this_year - (this_year not in periods)
     results = []
+    shares_by_year: Dict[int, Optional[float]] = {}
     for year in range(max(start_year, _DART_YEAR_FLOOR), last_year + 1):
         cash_flow = None
         rows: list = []
@@ -1010,8 +1155,8 @@ def _fetch_cash_flow_from_dart(
                     "fs_div": fs_div,
                 },
             )
-            if payload.get("status") == "020":
-                # 한도 소진은 '없음'이 아니다. 부분 결과를 돌려주면 호출자가 완성본으로
+            if payload.get("status") not in ("000", "013"):
+                # 한도 소진·통신 실패는 '없음'이 아니다. 부분 결과를 돌려주면 호출자가 완성본으로
                 # 캐시한다(2026-08-04 사고: 뒤쪽 ~420종목이 DART 없이 90일 캐시됨).
                 raise DartQuotaExhausted(symbol)
             if payload.get("status") == "000":
@@ -1060,6 +1205,16 @@ def _fetch_cash_flow_from_dart(
         # 법인세) — 같은 응답이라 추가 호출 0(v16.14).
         record.update(parse_dart_roic_inputs(rows))
         record.update(parse_dart_ncav_inputs(rows))   # NCAV 원재료(v16.27) — 같은 응답
+        # KIS가 주던 비율·주당 지표(KIS 재무분석 API 2026-11-11 종료). 전기 말 주식 수는 평균용.
+        if derive_dart_ratios(rows):
+            issued, treasury = dart_adjusted_shares(symbol, corp_code, year, record["year_end"])
+            prior_issued = shares_by_year.get(year - 1)
+            if prior_issued is None and year > _DART_YEAR_FLOOR:
+                prior_issued, _ = dart_adjusted_shares(
+                    symbol, corp_code, year - 1, dart_year_end(year - 1, _fiscal_month_for(year - 1)))
+            shares_by_year[year] = issued
+            average = (issued + prior_issued) / 2 if issued and prior_issued else issued
+            record["_ratios"] = derive_dart_ratios(rows, issued, treasury, average)
         results.append(record)
 
     # available_from을 원공시 접수일로 클램프(min) — 정정공시 접수일로 밀린 값 교정.
@@ -1167,69 +1322,6 @@ def drop_kis_placeholder_records(records: List[Dict]) -> List[Dict]:
     (Naver 주요재무정보)로 보충할 수 있다. 판정은 :func:`is_kis_placeholder_record`.
     """
     return [r for r in records if not is_kis_placeholder_record(r)]
-
-
-def _fetch_kis_finance(symbol: str, headers: dict, path: str) -> list:
-    """GET one KIS finance endpoint; return its ``output`` list ([] on failure)."""
-    params = {"FID_DIV_CLS_CODE": "0", "fid_cond_mrkt_div_code": "J", "fid_input_iscd": symbol}
-    try:
-        resp = requests.get(
-            f"{_KIS_BASE_URL}/uapi/domestic-stock/v1/finance/{path}",
-            headers=headers, params=params, timeout=_REQUEST_TIMEOUT,
-        )
-        if resp.status_code != 200:
-            logger.warning("[%s] KIS %s failed: %s", symbol, path, resp.status_code)
-            return []
-        return resp.json().get("output", []) or []
-    except Exception as e:
-        logger.warning("[%s] KIS %s failed: %s", symbol, path, e)
-        return []
-
-
-def _fetch_fundamentals_from_kis(symbol: str) -> Optional[List[Dict]]:
-    """Merge financial-ratio + profit-ratio + stability-ratio into one per-year list.
-
-    Returns ``None`` **only when KIS is unreachable**(토큰 발급 실패 — 1분당 1회 제한 등);
-    KIS에 닿았지만 재무가 없으면 빈 리스트다. 호출자는 이 둘을 구분해야 한다 — 토큰 실패를
-    'KIS에 없음'으로 보면 Naver 3개년만으로 90일 완성본 캐시가 덮인다(2026-08-17 실측:
-    수리 스크립트 첫 실행에서 30여 종목).
-    """
-    token = _get_kis_token()
-    if not token:
-        return None
-
-    headers = {
-        "Content-Type": "application/json; charset=UTF-8",
-        "authorization": f"Bearer {token}",
-        "appkey": os.getenv("KIS_APP_KEY", "").strip(),
-        "appsecret": os.getenv("KIS_APP_SECRET", "").strip(),
-        "custtype": "P",
-    }
-
-    merged: Dict[str, Dict] = {}
-    for path, tr_id, field_map in _KIS_FINANCE_ENDPOINTS:
-        output = _fetch_kis_finance(symbol, {**headers, "tr_id": tr_id}, path)
-        for year_end, vals in _parse_kis_ratio_output(output, field_map).items():
-            merged.setdefault(year_end, {}).update(vals)
-
-    # 영업이익률: 재무비율 API에 없어 손익계산서(영업이익/매출액)로 계산해 병합
-    is_path, is_tr = _KIS_INCOME_STATEMENT
-    is_output = _fetch_kis_finance(symbol, {**headers, "tr_id": is_tr}, is_path)
-    for year_end, vals in _parse_kis_income_statement(is_output).items():
-        merged.setdefault(year_end, {}).update(vals)
-
-    # ev_ebitda의 0.00은 '데이터 없음' 센티널(2010년 이전 등) — 0.00만 제거한다. 진짜 음수
-    # (적자 EBITDA로 인한 유효한 음수)는 보존해 fundamental_status.ev_ebitda_status가 노출
-    # 여부를 판정하게 한다(이전엔 비양수를 통째로 지워 진짜 음수 정보까지 손실됐었다).
-    for vals in merged.values():
-        if "ev_ebitda" in vals and vals["ev_ebitda"] == 0:
-            del vals["ev_ebitda"]
-
-    result = [{"year_end": d, **vals} for d, vals in sorted(merged.items(), reverse=True) if vals]
-    # 5개 엔드포인트를 다 병합한 **한 자리에서** 분기 행을 거른다 — 엔드포인트마다 흩어 놓으면
-    # 하나를 빠뜨린다. DART 유래 레코드는 이 함수를 거치지 않으므로 영향받지 않는다.
-    result = drop_kis_interim_records(result)
-    return result  # 빈 리스트 = KIS에 닿았지만 재무 없음. None은 위 토큰 실패뿐이다.
 
 
 def _compute_derived_annual_metrics(records: List[Dict]) -> List[Dict]:
@@ -1343,15 +1435,32 @@ def _compute_derived_annual_metrics(records: List[Dict]) -> List[Dict]:
     return sorted_records
 
 
+def _dart_refetch_window(previous: List[Dict]) -> Dict[str, int]:
+    """받아 둔 레코드에서 다시 물을 DART 시작 연도. 온전히 받은 해는 건너뛴다(빈 dict = 전부).
+
+    마지막 해는 정정 반영을 위해 다시 받는다. 중간에 빠진 해나 주당 지표가 없는 해가 있으면 거기서부터
+    받고, 주가 기준을 비교할 수 있게 BPS가 있는 해와는 반드시 겹친다.
+    """
+    by_year = {int(r["year_end"][:4]): r for r in previous}
+    done = [y for y, r in by_year.items() if r.get("operating_cash_flow") is not None]
+    if not done:
+        return {}
+    first_gap = next((y for y in range(min(done), max(done))
+                      if y not in done or by_year[y].get("bps") is None), max(done))
+    anchors = [y for y, r in by_year.items() if r.get("bps")]
+    return {"start_year": min(first_gap, max(anchors, default=first_gap))}
+
+
 def fetch_fundamentals(symbol: str, retry: int = 2, use_cache: bool = True) -> Optional[List[Dict]]:
     """Fetch annual fundamentals for parquet enrichment.
 
     1순위: 로컬 JSON 캐시 (90일 이내)
     2순위: 최근 재조회 실패 캐시 (7일 이내) — REITs 등 항상 실패하는 종목의 반복 호출 방지
-    3순위: KIS financial-ratio API (0 자리표시자 연도는 걷어낸다 — drop_kis_placeholder_records)
-    4순위: Naver Finance 스크래핑 — KIS가 비었거나 자리표시자가 섞여 있던 종목만. 같은 연도는
-          KIS 값이 이기고 Naver는 KIS가 비운 연도(최근 3개년 EPS/BPS/ROE/부채비율)를 보충한다.
-    별도 병합: OpenDART 영업활동현금흐름
+    3순위: OpenDART 사업보고서 — 현금흐름·자본 + 비율·주당 지표(derive_dart_ratios)
+    4순위: Naver Finance 스크래핑 — DART로도 최근 사업연도 EPS를 못 만든 종목만(최근 3개년)
+
+    종전 1차 출처였던 KIS 재무분석 API는 2026-11-11에 종료됐다(404). 그때까지 받아 둔 KIS 값은
+    만료된 캐시에 있어도 버리지 않고 이어받는다 — 빈 칸만 DART·Naver가 채운다.
 
     Returns:
         [{"year_end": "2025-12-31", "eps": 6564.0, "bps": 63997.0, "roe_or_gpa": 10.85}, ...]
@@ -1366,34 +1475,36 @@ def fetch_fundamentals(symbol: str, retry: int = 2, use_cache: bool = True) -> O
     if _delisted_before_fundamental_sources(symbol):
         return None
 
-    kis_fetched = _fetch_fundamentals_from_kis(symbol)
-    # KIS 미도달(토큰 실패)은 'KIS에 없음'이 아니다 — 아래에서 kis_pending으로 캐시해 다음 날
-    # 다시 받게 한다(dart_pending과 같은 규칙). 부정 캐시도 남기지 않는다.
-    kis_pending = kis_fetched is None
-    kis_raw = kis_fetched or []
-    result = drop_kis_placeholder_records(kis_raw)
+    previous = read_cached_records(symbol)
+    window = _dart_refetch_window(previous) if use_cache else {}
+    from .universe_pit import get_delisting_dates
+    delisted = get_delisting_dates([symbol]).get(symbol)
+    if delisted:  # 폐지 뒤 사업연도는 없다 — 해마다 헛조회가 백테스트를 멈춰 세웠다(2026-12-12)
+        window["end_year"] = int(delisted[:4])
 
-    # 자리표시자가 있었다는 것은 KIS가 이 회사(또는 그 연도들)를 싣지 않는다는 뜻이다 —
-    # 걷어낸 자리를 Naver로 보충한다. 자리표시자 없이 온전한 KIS 결과엔 Naver를 부르지 않는다.
-    if not result or len(result) < len(kis_raw):
-        result = _merge_fundamental_records(_fetch_fundamentals_from_naver(symbol, retry), result)
-
-    # DART 한도 소진은 KIS 값을 버릴 이유는 아니지만 완성본도 아니다 — dart_pending으로
-    # 캐시해 당일은 KIS 값을 쓰고, 다음 날 _read_cache가 만료로 취급해 다시 받게 한다.
+    # DART 한도 소진은 가진 값을 버릴 이유는 아니지만 완성본도 아니다 — dart_pending으로
+    # 캐시해 당일은 있는 값을 쓰고, 다음 날 _read_cache가 만료로 취급해 다시 받게 한다.
     dart_pending = False
     try:
-        cash_flow = _fetch_cash_flow_from_dart(symbol)
+        dart = _fetch_cash_flow_from_dart(symbol, **window)
     except DartQuotaExhausted:
         logger.warning("[DART] %s: 일일 허용량 소진 — DART 항목 없이 dart_pending 캐시", symbol)
-        cash_flow = None
+        dart = None
         dart_pending = True
-    result = _merge_fundamental_records(result, cash_flow)
+    result = merge_dart_records(symbol, previous, dart)
+
+    # 합치기 전에 최근 사업연도 EPS가 있는지 본다 — 있으면 Naver를 부르지 않는다.
+    latest_with_eps = max((r["year_end"] for r in result if r.get("eps") is not None), default="")
+    if latest_with_eps[:4] < str(pd.Timestamp.now().year - 1):
+        naver = _fetch_fundamentals_from_naver(symbol, retry)
+        _align_per_share(symbol, result, {r["year_end"]: r for r in naver or []})
+        result = _merge_fundamental_records(naver, result)
     if result:
         result = _compute_derived_annual_metrics(result)
 
     if result:
-        _write_cache(symbol, result, dart_pending=dart_pending, kis_pending=kis_pending)
-    elif not kis_pending:
+        _write_cache(symbol, result, dart_pending=dart_pending)
+    elif not dart_pending:
         _write_negative_cache(symbol)
 
     return result

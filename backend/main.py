@@ -656,7 +656,7 @@ async def market_stock_detail(
 
     async def _fetch_debt_ratio_if_configured():
         if app_key and app_secret and token:
-            return await _run_blocking(_fetch_kis_debt_ratio, symbol, app_key, app_secret, token)
+            return await _run_blocking(_latest_debt_ratio, symbol)
         return None
 
     public_company_info, detail, debt_ratio = await asyncio.gather(
@@ -1013,31 +1013,6 @@ def _first_nonzero_entry(data: dict, *keys: str) -> tuple[Optional[str], int]:
     return None, 0
 
 
-def _extract_latest_debt_ratio(output: list[dict]) -> Optional[float]:
-    if not isinstance(output, list) or not output:
-        return None
-
-    latest_period = ""
-    latest_value: Optional[float] = None
-
-    for row in output:
-        if not isinstance(row, dict):
-            continue
-
-        period = str(row.get("stac_yymm", "") or "").strip()
-        value = _to_float(row.get("lblt_rate"))
-        if value <= 0:
-            continue
-
-        if period >= latest_period:
-            latest_period = period
-            latest_value = value
-
-    return latest_value
-
-
-_financial_ratio_cache: dict[str, tuple[Optional[float], float]] = {}
-_FINANCIAL_RATIO_CACHE_TTL = 60.0 * 60.0 * 6.0
 _company_profile_cache: dict[str, tuple[Optional[dict], float]] = {}
 _COMPANY_PROFILE_CACHE_TTL = 60.0 * 60.0 * 6.0
 _listing_info_cache: dict[str, tuple[Optional[dict], float]] = {}
@@ -1051,37 +1026,15 @@ _PUBLIC_DATA_SERVICE_KEY_ENV_NAMES = (
 )
 
 
-def _fetch_kis_debt_ratio(symbol: str, app_key: str, app_secret: str, token: str) -> Optional[float]:
-    cached = _financial_ratio_cache.get(symbol)
-    if cached and cached[1] > time.time():
-        return cached[0]
+def _latest_debt_ratio(symbol: str) -> Optional[float]:
+    """최근 사업연도 부채비율 — 백테스트와 같은 재무 캐시를 읽는다.
 
-    debt_ratio: Optional[float] = None
-    try:
-        resp = _http_session.get(
-            "https://openapi.koreainvestment.com:9443/uapi/domestic-stock/v1/finance/financial-ratio",
-            headers={
-                "Content-Type": "application/json; charset=UTF-8",
-                "authorization": f"Bearer {token}",
-                "appkey": app_key,
-                "appsecret": app_secret,
-                "tr_id": "FHKST66430300",
-                "custtype": "P",
-            },
-            params={
-                "FID_DIV_CLS_CODE": "0",
-                "fid_cond_mrkt_div_code": "J",
-                "fid_input_iscd": symbol,
-            },
-            timeout=5,
-        )
-        if resp.status_code == 200:
-            debt_ratio = _extract_latest_debt_ratio(resp.json().get("output", []))
-    except Exception:
-        debt_ratio = None
+    종전에는 KIS financial-ratio를 매번 불렀으나 그 API가 2026-11-11에 종료돼 항상 빈 값이었다.
+    """
+    from engine.fundamental_fetcher import read_cached_records
 
-    _financial_ratio_cache[symbol] = (debt_ratio, time.time() + _FINANCIAL_RATIO_CACHE_TTL)
-    return debt_ratio
+    values = {r["year_end"]: r["debt_ratio"] for r in read_cached_records(symbol) if r.get("debt_ratio")}
+    return float(values[max(values)]) if values else None
 
 
 def _summarize_company_description(text: Optional[str]) -> str:
@@ -1803,7 +1756,7 @@ def _fetch_kis_stock_detail(
 
         per = _first_nonzero_float(output, "perx", "per")
         pbr = _first_nonzero_float(output, "pbrx", "pbr")
-        debt_ratio = _fetch_kis_debt_ratio(symbol, app_key, app_secret, token) if include_debt_ratio else None
+        debt_ratio = _latest_debt_ratio(symbol) if include_debt_ratio else None
         week52_high = _first_nonzero_int(output, "w52_hgpr")
         week52_low = _first_nonzero_int(output, "w52_lwpr")
         week52_high_ratio = _first_nonzero_float(output, "w52_hgpr_vrss_prpr_ctrt")

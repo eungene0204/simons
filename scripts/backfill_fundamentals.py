@@ -8,9 +8,10 @@ logs "미해결 데이터 … 통과 처리됩니다"), so the constraint was ne
 This script fills that gap for **active/listed** stocks using the already-tested
 fetcher in ``engine.fundamental_fetcher``:
 
-    fetch_fundamentals(symbol)  →  KIS financial-ratio API (EPS/BPS/ROE/부채비율,
-                                   ~20y history) → Naver Finance scrape (recent ~4y)
+    fetch_fundamentals(symbol)  →  이미 받은 캐시 + DART 재무제표로 계산한 최근 연도
+                                   → Naver Finance scrape (DART에 없는 해만)
                                    → 90-day local JSON cache.
+    (KIS 재무비율 API는 2026-11-11 종료돼 쓰지 않는다.)
 
 Merge semantics (non-destructive — we *add*, never lose existing coverage):
   - For each fundamental column we prefer the freshly-fetched value and fall back to
@@ -21,7 +22,7 @@ Merge semantics (non-destructive — we *add*, never lose existing coverage):
     missing or reported as 0 by the API but EPS & BPS are present.
   - PER/PBR are recomputed from close ÷ merged EPS/BPS so they stay consistent.
 
-Delisted tickers (KIS/Naver don't serve them) are handled separately by
+Delisted tickers (Naver doesn't serve them) are handled separately by
 ``backend/scripts/backfill_delisted_fundamentals.py`` (DART). Symbols with no API data
 are left untouched.
 
@@ -48,16 +49,12 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("POLARS_MAX_THREADS", "1")
 
-import json
-
 import polars as pl
-import requests
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 _OHLCV_DIR = _REPO_ROOT / "data" / "ohlcv"
 sys.path.insert(0, str(_REPO_ROOT / "backend"))
 
-import engine.fundamental_fetcher as ff  # noqa: E402
 from engine.fundamental_fetcher import fetch_fundamentals  # noqa: E402
 # Canonical non-destructive merge + market_cap, shared with the daily scheduler sync.
 from engine.fundamental_backfill import (  # noqa: E402
@@ -66,55 +63,6 @@ from engine.fundamental_backfill import (  # noqa: E402
     add_market_cap,
     needs_backfill as _needs_backfill,
 )
-
-# KIS access tokens are valid ~24h but issuance is throttled to 1/min (EGW00133).
-# A long batch must obtain one token and reuse it; we persist it to disk (shared with
-# backfill_dividends.py) so repeated runs don't trip the throttle, then seed the
-# fetcher's in-process token so every fetch_fundamentals call rides on KIS (deep
-# ~20y history incl. 부채비율) instead of falling back to Naver's recent ~4y.
-_KIS_BASE_URL = "https://openapi.koreainvestment.com:9443"
-_TOKEN_CACHE = Path(os.getenv("TMPDIR", "/tmp")) / "kis_token_cache.json"
-
-
-def ensure_kis_token() -> bool:
-    """Seed ff._KIS_TOKEN from a disk-cached or freshly issued KIS token. False if unavailable."""
-    token = None
-    expires_at = 0.0
-    try:
-        if _TOKEN_CACHE.exists():
-            cached = json.loads(_TOKEN_CACHE.read_text())
-            if cached.get("token") and time.time() < cached.get("expires_at", 0):
-                token, expires_at = cached["token"], cached["expires_at"]
-    except (OSError, ValueError):
-        pass
-
-    if not token:
-        app_key = os.getenv("KIS_APP_KEY", "").strip()
-        app_secret = os.getenv("KIS_APP_SECRET", "").strip()
-        if not app_key or not app_secret:
-            return False
-        try:
-            resp = requests.post(
-                f"{_KIS_BASE_URL}/oauth2/tokenP",
-                json={"grant_type": "client_credentials", "appkey": app_key, "appsecret": app_secret},
-                timeout=15,
-            )
-            if resp.status_code != 200:
-                print(f"  [KIS] token request failed: {resp.status_code} {resp.text[:120]}")
-                return False
-            token = resp.json().get("access_token")
-            if not token:
-                return False
-            expires_at = time.time() + 23 * 3600
-            _TOKEN_CACHE.write_text(json.dumps({"token": token, "expires_at": expires_at}))
-        except Exception as e:  # noqa: BLE001
-            print(f"  [KIS] token error: {e}")
-            return False
-
-    ff._KIS_TOKEN = token
-    ff._KIS_TOKEN_EXPIRES_AT = expires_at
-    return True
-
 
 def process_symbol(path: Path, *, force: bool, dry_run: bool) -> str:
     """Backfill one parquet. Returns a short status code for tallying."""
@@ -156,10 +104,9 @@ def main() -> None:
     if args.limit:
         paths = paths[: args.limit]
 
-    kis_ok = ensure_kis_token()
     tally: dict[str, int] = {}
     total = len(paths)
-    print(f"[fund] {total} parquet(s); dry_run={args.dry_run} force={args.force} kis={'on' if kis_ok else 'off→naver'}")
+    print(f"[fund] {total} parquet(s); dry_run={args.dry_run} force={args.force}")
 
     for i, path in enumerate(paths, 1):
         if not path.exists():

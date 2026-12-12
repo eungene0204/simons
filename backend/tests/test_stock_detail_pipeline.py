@@ -12,9 +12,8 @@ from main import (
     _fetch_company_basic_from_public_api,
     _fetch_listing_info_from_public_api,
     _fetch_summary_financials_from_public_api,
-    _extract_latest_debt_ratio,
+    _latest_debt_ratio,
     _fetch_kis_stock_detail,
-    _financial_ratio_cache,
     _get_cached_listing_info,
     _get_cached_public_company_info,
     _normalize_company_name_for_match,
@@ -39,28 +38,25 @@ class _MockResponse:
         return self._payload
 
 
-def test_extract_latest_debt_ratio_uses_most_recent_period():
-    result = _extract_latest_debt_ratio([
-        {"stac_yymm": "202412", "lblt_rate": "45.50"},
-        {"stac_yymm": "202512", "lblt_rate": "38.25"},
-        {"stac_yymm": "202312", "lblt_rate": "55.10"},
+def _write_fundamentals(tmp_path, monkeypatch, records):
+    import json
+    from engine import fundamental_fetcher
+    monkeypatch.setattr(fundamental_fetcher, "_CACHE_DIR", tmp_path)
+    (tmp_path / "005930.json").write_text(json.dumps({"symbol": "005930", "fundamentals": records}))
+
+
+def test_latest_debt_ratio_uses_most_recent_year_with_value(tmp_path, monkeypatch):
+    _write_fundamentals(tmp_path, monkeypatch, [
+        {"year_end": "2024-12-31", "debt_ratio": 28.1},
+        {"year_end": "2025-12-31", "debt_ratio": 25.75},
+        {"year_end": "2026-12-31", "operating_cash_flow": 1.0},
     ])
-
-    assert result == 38.25
-
-
-def test_extract_latest_debt_ratio_skips_invalid_values():
-    result = _extract_latest_debt_ratio([
-        {"stac_yymm": "202412", "lblt_rate": "-"},
-        {"stac_yymm": "202512", "lblt_rate": "0"},
-        {"stac_yymm": "202612", "lblt_rate": ""},
-    ])
-
-    assert result is None
+    assert _latest_debt_ratio("005930") == 25.75
+    assert _latest_debt_ratio("000000") is None
 
 
-def test_fetch_kis_stock_detail_includes_debt_ratio(monkeypatch):
-    _financial_ratio_cache.clear()
+def test_fetch_kis_stock_detail_includes_debt_ratio(tmp_path, monkeypatch):
+    _write_fundamentals(tmp_path, monkeypatch, [{"year_end": "2025-12-31", "debt_ratio": 25.75}])
 
     def mock_get(url, headers=None, params=None, timeout=None):
         if url.endswith("/quotations/inquire-price"):
@@ -78,14 +74,6 @@ def test_fetch_kis_stock_detail_includes_debt_ratio(monkeypatch):
                     "perx": "12.50",
                     "pbrx": "1.20",
                 }
-            })
-
-        if url.endswith("/finance/financial-ratio"):
-            return _MockResponse(200, {
-                "output": [
-                    {"stac_yymm": "202412", "lblt_rate": "28.10"},
-                    {"stac_yymm": "202512", "lblt_rate": "25.75"},
-                ]
             })
 
         raise AssertionError(f"Unexpected URL: {url}")

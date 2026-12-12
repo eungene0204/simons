@@ -16,8 +16,6 @@ from engine.fundamental_fetcher import (
     _parse_dart_operating_cash_flow,
     _parse_dart_owner_net_income,
     _parse_dart_total_equity,
-    _parse_kis_financial_ratio_output,
-    _parse_kis_income_statement,
     _parse_fundamentals,
     _parse_number,
     _read_cache,
@@ -102,54 +100,6 @@ def test_parse_fundamentals_excludes_estimates():
 def test_parse_fundamentals_no_table():
     html = "<html><body><p>No data</p></body></html>"
     assert _parse_fundamentals(html) is None
-
-
-# ── _parse_kis_financial_ratio_output ──
-
-def test_parse_kis_financial_ratio_output_extracts_roe_eps_bps():
-    result = _parse_kis_financial_ratio_output([
-        {
-            "stac_yymm": "202512",
-            "roe_val": "10.85",
-            "eps": "6564.00",
-            "bps": "63997.00",
-            "lblt_rate": "35.30",
-        },
-        {
-            "stac_yymm": "202412",
-            "roe_val": "9.03",
-            "eps": "4950.00",
-            "bps": "57981.00",
-            "lblt_rate": "30.20",
-        },
-    ])
-
-    assert result == [
-        {"year_end": "2025-12-31", "eps": 6564.0, "bps": 63997.0, "roe_or_gpa": 10.85, "debt_ratio": 35.3},
-        {"year_end": "2024-12-31", "eps": 4950.0, "bps": 57981.0, "roe_or_gpa": 9.03, "debt_ratio": 30.2},
-    ]
-
-
-# ── _parse_kis_income_statement (영업이익률) ──
-
-def test_parse_kis_income_statement_computes_operating_margin():
-    # 영업이익률 = 영업이익(bsop_prti) / 매출액(sale_account) * 100
-    result = _parse_kis_income_statement([
-        {"stac_yymm": "202512", "sale_account": "3007700.00", "bsop_prti": "326600.00"},
-        {"stac_yymm": "202412", "sale_account": "2589900.00", "bsop_prti": "65700.00"},
-    ])
-    assert result == {
-        "2025-12-31": {"operating_margin": 10.86, "ebit": 326600.0, "_revenue": 3007700.0},
-        "2024-12-31": {"operating_margin": 2.54, "ebit": 65700.0, "_revenue": 2589900.0},
-    }
-
-
-def test_parse_kis_income_statement_skips_zero_or_missing_sales():
-    result = _parse_kis_income_statement([
-        {"stac_yymm": "202312", "sale_account": "0.00", "bsop_prti": "100.0"},  # 매출 0 → 스킵
-        {"stac_yymm": "202212", "sale_account": "1000.0", "bsop_prti": ""},      # 영업이익 결측 → 스킵
-    ])
-    assert result == {}
 
 
 # ── OpenDART PCR source parsing ──
@@ -1215,16 +1165,16 @@ def test_negative_cache_expired(tmp_path, monkeypatch):
 
 
 def test_fetch_fundamentals_skips_network_when_recently_confirmed_empty(tmp_path, monkeypatch):
-    """REITs처럼 KIS/Naver 둘 다 실패하는 종목은 negative 캐시 TTL 내에서 재조회하지 않아야 함."""
+    """REITs처럼 DART/Naver 둘 다 실패하는 종목은 negative 캐시 TTL 내에서 재조회하지 않아야 함."""
     import engine.fundamental_fetcher as ff
     monkeypatch.setattr(ff, "_CACHE_DIR", tmp_path)
 
-    kis_calls = {"n": 0}
+    dart_calls = {"n": 0}
     naver_calls = {"n": 0}
 
-    def _fail_kis(symbol):
-        kis_calls["n"] += 1
-        return []  # KIS에 닿았지만 재무 없음(None은 토큰 실패 = 부정 캐시 금지, 별도 테스트)
+    def _fail_dart(symbol):
+        dart_calls["n"] += 1
+        return None
 
     class _FakeResp:
         status_code = 404
@@ -1234,20 +1184,19 @@ def test_fetch_fundamentals_skips_network_when_recently_confirmed_empty(tmp_path
         naver_calls["n"] += 1
         return _FakeResp()
 
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_kis", _fail_kis)
-    monkeypatch.setattr(ff, "_fetch_cash_flow_from_dart", lambda symbol: None)
+    monkeypatch.setattr(ff, "_fetch_cash_flow_from_dart", _fail_dart)
     monkeypatch.setattr(ff.requests, "get", _fail_naver)
 
-    # 첫 호출: KIS+Naver 실패 → negative 캐시 기록
+    # 첫 호출: DART+Naver 실패 → negative 캐시 기록
     result1 = fetch_fundamentals("088980", retry=0)
     assert result1 is None
-    assert kis_calls["n"] == 1
+    assert dart_calls["n"] == 1
     assert naver_calls["n"] == 1
 
-    # 두 번째 호출: negative 캐시가 있으니 KIS/Naver를 다시 호출하지 않아야 함
+    # 두 번째 호출: negative 캐시가 있으니 DART/Naver를 다시 호출하지 않아야 함
     result2 = fetch_fundamentals("088980", retry=0)
     assert result2 is None
-    assert kis_calls["n"] == 1
+    assert dart_calls["n"] == 1
     assert naver_calls["n"] == 1
 
 
@@ -1273,7 +1222,7 @@ def test_fetch_cash_flow_from_dart_raises_on_quota_exhausted(monkeypatch):
 
 
 def test_fetch_fundamentals_marks_cache_dart_pending_on_quota_and_retries_next_day(tmp_path, monkeypatch):
-    """한도 소진 시 KIS 값은 dart_pending 캐시로 남기되, 다음 날엔 만료로 취급해 다시 받는다.
+    """한도 소진 시 이미 가진 값은 dart_pending 캐시로 남기되, 다음 날엔 만료로 취급해 다시 받는다.
 
     2026-08-04 전수 백필에서 04시경 한도가 바닥난 뒤 ~420종목이 DART 항목(지배주주순이익·
     현금흐름·FCF) 없이 90일짜리 완성본으로 캐시돼 이후 백필이 전부 건너뛰었다.
@@ -1283,8 +1232,10 @@ def test_fetch_fundamentals_marks_cache_dart_pending_on_quota_and_retries_next_d
     import engine.fundamental_fetcher as ff
     monkeypatch.setattr(ff, "_CACHE_DIR", tmp_path)
 
-    kis_records = [{"year_end": "2024-12-31", "eps": 5000.0, "bps": 60000.0, "roe_or_gpa": 9.0}]
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_kis", lambda symbol: [dict(r) for r in kis_records])
+    monkeypatch.setattr(ff, "_fetch_fundamentals_from_naver", lambda symbol, retry: None)
+    (tmp_path / "005930.json").write_text(json.dumps({
+        "symbol": "005930", "fetched_at": "2026-01-01T00:00:00",
+        "fundamentals": [{"year_end": "2024-12-31", "eps": 5000.0, "bps": 60000.0, "roe_or_gpa": 9.0}]}))
 
     def _quota(symbol):
         raise ff.DartQuotaExhausted(symbol)
@@ -1292,7 +1243,7 @@ def test_fetch_fundamentals_marks_cache_dart_pending_on_quota_and_retries_next_d
     monkeypatch.setattr(ff, "_fetch_cash_flow_from_dart", _quota)
 
     result = fetch_fundamentals("005930", retry=0)
-    assert result and result[0]["eps"] == 5000.0  # KIS 값은 그대로 쓴다
+    assert result and result[0]["eps"] == 5000.0  # 가진 값은 그대로 쓴다
 
     payload = json.loads((tmp_path / "005930.json").read_text())
     assert payload["dart_pending"] is True
@@ -1599,68 +1550,6 @@ def test_drop_kis_placeholder_records_removes_eps_bps_sps_all_zero_rows():
     assert is_kis_placeholder_record(spac) is False
 
 
-def test_fetch_fundamentals_supplements_naver_when_kis_is_all_placeholder(tmp_path, monkeypatch):
-    """KIS가 전 연도 0이면 예전엔 '결과 있음'으로 보고 Naver를 건너뛰어 PER·PBR·ROE가 통째로
-    비고 부채비율 0이 '≤ N' 필터를 거짓 통과했다 — 이제 자리표시자를 걷어내고 Naver로 채운다."""
-    import engine.fundamental_fetcher as ff
-    monkeypatch.setattr(ff, "_CACHE_DIR", tmp_path)
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_kis",
-                        lambda symbol: [_placeholder("2025-12-31"), _placeholder("2024-12-31")])
-    naver_calls = {"n": 0}
-
-    def _naver(symbol, retry=2):
-        naver_calls["n"] += 1
-        return [{"year_end": "2025-12-31", "eps": 1746.0, "bps": 22942.0, "roe_or_gpa": 8.76, "debt_ratio": 62.03}]
-
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_naver", _naver)
-    monkeypatch.setattr(ff, "_fetch_cash_flow_from_dart", lambda symbol: [
-        {"year_end": "2024-12-31", "available_from": "2025-03-13", "operating_cash_flow": 3.8e10},
-    ])
-
-    result = fetch_fundamentals("005500", retry=0)
-    by_year = {r["year_end"]: r for r in result}
-    assert naver_calls["n"] == 1
-    assert by_year["2025-12-31"]["eps"] == 1746.0 and by_year["2025-12-31"]["debt_ratio"] == 62.03
-    assert "eps" not in by_year["2024-12-31"]                      # 자리표시자 0은 값으로 남지 않는다
-    assert by_year["2024-12-31"]["operating_cash_flow"] == 3.8e10  # DART 병합은 그대로
-    assert not any(ff.is_kis_placeholder_record(r) for r in result)
-
-
-def test_fetch_fundamentals_partial_placeholder_keeps_kis_and_fills_gaps_from_naver(tmp_path, monkeypatch):
-    """일부 연도만 자리표시자면 KIS 정상 연도는 KIS 값이 이기고, Naver는 KIS가 비운 연도만 채운다."""
-    import engine.fundamental_fetcher as ff
-    monkeypatch.setattr(ff, "_CACHE_DIR", tmp_path)
-    kis_valid_2024 = {"year_end": "2024-12-31", "eps": 900.0, "bps": 12000.0, "sps": 30000.0, "debt_ratio": 40.0}
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_kis",
-                        lambda symbol: [_placeholder("2025-12-31"), kis_valid_2024])
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_naver", lambda symbol, retry=2: [
-        {"year_end": "2025-12-31", "eps": 1050.0, "bps": 12500.0, "debt_ratio": 45.0},
-        {"year_end": "2024-12-31", "eps": 850.0, "bps": 11900.0, "debt_ratio": 41.0},  # KIS와 겹침 → KIS 우선
-    ])
-    monkeypatch.setattr(ff, "_fetch_cash_flow_from_dart", lambda symbol: None)
-
-    result = fetch_fundamentals("001080", retry=0)
-    by_year = {r["year_end"]: r for r in result}
-    assert by_year["2025-12-31"]["eps"] == 1050.0            # 자리표시자 자리를 Naver가 채움
-    assert by_year["2024-12-31"]["eps"] == 900.0             # KIS 정상 연도는 KIS 값 유지
-    assert by_year["2024-12-31"]["sps"] == 30000.0
-
-
-def test_fetch_fundamentals_skips_naver_when_kis_has_no_placeholder(tmp_path, monkeypatch):
-    import engine.fundamental_fetcher as ff
-    monkeypatch.setattr(ff, "_CACHE_DIR", tmp_path)
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_kis", lambda symbol: [
-        {"year_end": "2025-12-31", "eps": 6564.0, "bps": 63997.0, "sps": 49471.0},
-    ])
-
-    def _naver(symbol, retry=2):
-        raise AssertionError("온전한 KIS 결과엔 Naver를 부르지 않는다")
-
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_naver", _naver)
-    monkeypatch.setattr(ff, "_fetch_cash_flow_from_dart", lambda symbol: None)
-    assert fetch_fundamentals("005930", retry=0)[0]["eps"] == 6564.0
-
-
 # ── PSR 폴백: DART 매출액 파싱 + enrich (FR-BT-052k) ──
 
 def test_dart_revenue_parsed_from_income_statement_into_revenue_eok(monkeypatch):
@@ -1698,51 +1587,6 @@ def test_enrich_psr_falls_back_to_market_cap_over_revenue_only_when_sps_missing(
     with_sps[0]["sps"] = 10_000.0
     out3 = enrich_ohlcv_with_fundamentals(df, with_sps)
     assert out3["psr"].iloc[0] == pytest.approx(5.0)   # 종가÷SPS, 폴백(2.0)이 덮지 않는다
-
-
-# ── KIS 미도달(토큰 실패) ≠ KIS에 없음 — kis_pending 캐시, 부정 캐시 금지 ──
-
-def test_fetch_fundamentals_marks_kis_pending_when_token_unavailable(tmp_path, monkeypatch):
-    """토큰 실패(None)면 Naver 값으로 당일은 쓰되 kis_pending으로 남겨 다음 날 다시 받는다.
-    2026-08-17 실측: 수리 스크립트 첫 실행에서 발급 제한(1분/1회)에 걸린 2분 동안 30여 종목이
-    KIS 이력 없이 Naver 3개년만으로 90일 완성본 캐시가 됐다."""
-    import json
-    import engine.fundamental_fetcher as ff
-    monkeypatch.setattr(ff, "_CACHE_DIR", tmp_path)
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_kis", lambda symbol: None)  # 토큰 실패
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_naver", lambda symbol, retry=2: [
-        {"year_end": "2025-12-31", "eps": 1746.0, "bps": 22942.0}])
-    monkeypatch.setattr(ff, "_fetch_cash_flow_from_dart", lambda symbol: None)
-
-    result = fetch_fundamentals("005500", retry=0)
-    assert result and result[0]["eps"] == 1746.0
-    payload = json.loads((tmp_path / "005500.json").read_text())
-    assert payload["kis_pending"] is True
-    assert _read_cache("005500") == result  # 당일은 그대로 읽는다
-    payload["fetched_at"] = (pd.Timestamp.now() - pd.Timedelta(days=1)).isoformat()
-    (tmp_path / "005500.json").write_text(json.dumps(payload))
-    assert _read_cache("005500") is None    # 다음 날엔 만료 → 재조회
-
-
-def test_fetch_fundamentals_no_negative_cache_when_kis_unreachable(tmp_path, monkeypatch):
-    """토큰 실패 + Naver 실패 = '없음'이 아니라 '못 받음' — 7일 부정 캐시를 남기지 않는다."""
-    import engine.fundamental_fetcher as ff
-    monkeypatch.setattr(ff, "_CACHE_DIR", tmp_path)
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_kis", lambda symbol: None)
-    monkeypatch.setattr(ff, "_fetch_fundamentals_from_naver", lambda symbol, retry=2: None)
-    monkeypatch.setattr(ff, "_fetch_cash_flow_from_dart", lambda symbol: None)
-    assert fetch_fundamentals("005500", retry=0) is None
-    assert not (tmp_path / "005500.nodata.json").exists()
-    assert _is_recently_confirmed_empty("005500") is False
-
-
-def test_fetch_fundamentals_from_kis_returns_empty_list_when_reachable_but_no_data(monkeypatch):
-    import engine.fundamental_fetcher as ff
-    monkeypatch.setattr(ff, "_get_kis_token", lambda: "tok")
-    monkeypatch.setattr(ff, "_fetch_kis_finance", lambda symbol, headers, path: [])
-    assert ff._fetch_fundamentals_from_kis("000000") == []
-    monkeypatch.setattr(ff, "_get_kis_token", lambda: None)
-    assert ff._fetch_fundamentals_from_kis("000000") is None
 
 
 # ── forward-fill 상한 15개월 (FR-BT-052l, 엔진 v15.0) ──

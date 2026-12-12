@@ -133,7 +133,7 @@ def repair_symbol(symbol: str, *, dry_run: bool) -> str:
             )
         return "no_dart_data"
 
-    merged = ff._merge_fundamental_records(records, cash_flow) or []
+    merged = ff.merge_dart_records(symbol, records, cash_flow)
     merged = ff._compute_derived_annual_metrics(merged)
     if dry_run:
         return "would_repair"
