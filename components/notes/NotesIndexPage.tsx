@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AdSideRails } from "@/components/ads/AdSideRails";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { AD_SLOTS } from "@/lib/ads/adsense";
-import type { GuideArticle } from "@/lib/guide/articles";
+import type { ArticleSummary } from "@/lib/guide/articles";
 import {
   NOTES_BASE_PATH,
   NOTES_DESCRIPTION,
@@ -23,7 +23,7 @@ export function NotesIndexPage({
   page: requestedPage = 1,
   query = "",
 }: {
-  notes: GuideArticle[];
+  notes: ArticleSummary[];
   page?: number;
   query?: string;
 }) {

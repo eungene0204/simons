@@ -10,13 +10,14 @@ import {
   GUIDE_DISCLAIMER,
   GUIDE_TITLE,
   guideArticlePath,
+  type ArticleSummary,
   type GuideArticle,
 } from "./articles";
 
 export function buildLlmsTxt(
   articles: GuideArticle[] = GUIDE_ARTICLES,
   base: string = siteUrl(),
-  notes: GuideArticle[] = [],
+  notes: ArticleSummary[] = [],
 ): string {
   const lines = [
     `# ${SITE_NAME.ko}`,
@@ -71,7 +72,7 @@ function escapeXml(text: string): string {
 export function buildGuideRss(
   articles: GuideArticle[] = GUIDE_ARTICLES,
   base: string = siteUrl(),
-  notes: GuideArticle[] = [],
+  notes: ArticleSummary[] = [],
 ): string {
   const entries = [
     ...articles.map((article) => ({ article, path: guideArticlePath(article.slug) })),

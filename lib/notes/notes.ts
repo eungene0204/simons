@@ -5,7 +5,7 @@
 // 종목·전략 추천, 우열 판단, 시장 전망, 성과 보장 표현을 쓰지 않는다.
 // 순수 데이터 모듈이다(react·next 의존 없음). 글이 생기면 가이드와 같은 `GuideArticle` 모양을 쓴다.
 
-import type { ArticleCollection, GuideArticle } from "../guide/articles";
+import type { ArticleCollection, ArticleSummary, GuideArticle } from "../guide/articles";
 import { CLASSIC_NOTES } from "./classicNotes";
 import { MYTH_NOTES } from "./mythNotes";
 import { NEWS_NOTES } from "./newsNotes";
@@ -568,7 +568,7 @@ export const NOTES_PAGE_SIZE = 10;
 
 /** 목록 검색 — 검색어가 제목·소개·요약에 그대로 들어 있는 글만 남긴다(글자 그대로 찾기, 대소문자 무시).
  *  검색어를 띄어 쓰면 낱말마다 모두 들어 있어야 한다. 빈 검색어면 전체다. */
-export function searchNotes(notes: GuideArticle[], query: string): GuideArticle[] {
+export function searchNotes<T extends ArticleSummary>(notes: T[], query: string): T[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return notes;
   return notes.filter((note) => {
@@ -577,10 +577,10 @@ export function searchNotes(notes: GuideArticle[], query: string): GuideArticle[
   });
 }
 
-export type NotesPage = { notes: GuideArticle[]; page: number; totalPages: number; total: number };
+export type NotesPage<T> = { notes: T[]; page: number; totalPages: number; total: number };
 
 /** 목록의 한 쪽 — page는 1부터. 범위를 벗어난 값·숫자가 아닌 값은 가까운 쪽으로 맞춘다. */
-export function paginateNotes(notes: GuideArticle[], page: number): NotesPage {
+export function paginateNotes<T>(notes: T[], page: number): NotesPage<T> {
   const totalPages = Math.max(1, Math.ceil(notes.length / NOTES_PAGE_SIZE));
   const current = Number.isFinite(page) ? Math.min(Math.max(1, Math.floor(page)), totalPages) : 1;
   const start = (current - 1) * NOTES_PAGE_SIZE;
@@ -601,7 +601,9 @@ export function notePath(slug: string): string {
 }
 
 /** 글 묶음 정보 — 관련 글 조회가 동기 함수라 호출 쪽이 DB에서 읽은 목록을 넘긴다. */
-export function buildNotesCollection(notes: GuideArticle[]): ArticleCollection {
+export function buildNotesCollection<T extends ArticleSummary>(
+  notes: T[],
+): Omit<ArticleCollection, "find"> & { find: (slug: string) => T | undefined } {
   return {
     basePath: NOTES_BASE_PATH,
     title: NOTES_TITLE,

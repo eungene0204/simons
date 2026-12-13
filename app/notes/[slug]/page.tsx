@@ -36,9 +36,9 @@ export async function generateMetadata({ params }: NoteRouteProps): Promise<Meta
 }
 
 export default async function NoteRoute({ params }: NoteRouteProps) {
-  const notes = await listNotes();
-  const note = notes.find((item) => item.slug === params.slug);
+  const note = await findNote(params.slug);
   if (!note) notFound();
+  const notes = await listNotes();
   const prompt = mythNoteOpenPrompt(note.slug) ?? newsNoteOpenPrompt(note.slug);
   return (
     <GuideArticlePage

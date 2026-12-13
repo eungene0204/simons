@@ -62,6 +62,9 @@ export type GuideArticle = {
   openPrompt?: string;
 };
 
+/** 본문 없는 글 정보 — 목록·검색·피드처럼 제목과 요약만 읽는 곳이 받는다. */
+export type ArticleSummary = Omit<GuideArticle, "sections" | "faq">;
+
 export const GUIDE_BASE_PATH = "/guide";
 
 /** 글 묶음(가이드·연구노트)이 상세 페이지·구조화 데이터와 공유하는 정보. */
@@ -69,7 +72,7 @@ export type ArticleCollection = {
   basePath: string;
   title: string;
   disclaimer: string;
-  find: (slug: string) => GuideArticle | undefined;
+  find: (slug: string) => ArticleSummary | undefined;
   /** 요약 바로 아래 한 줄 고지 — AI가 요약만 발췌해도 면책이 함께 가도록 요약 곁에 둔다. */
   summaryNote?: string;
   /** 계산 가정·데이터 출처 페이지로 거는 링크를 보일지. */

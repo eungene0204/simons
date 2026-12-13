@@ -8,6 +8,7 @@ import {
   GUIDE_DESCRIPTION,
   GUIDE_TITLE,
   type ArticleCollection,
+  type ArticleSummary,
   type GuideArticle,
 } from "./articles";
 
@@ -100,7 +101,7 @@ const GUIDE_INDEX: ArticleIndexInfo = {
 };
 
 export function buildGuideIndexJsonLd(
-  articles: GuideArticle[],
+  articles: ArticleSummary[],
   base: string = siteUrl(),
   index: ArticleIndexInfo = GUIDE_INDEX,
 ): Record<string, unknown> {

@@ -12,6 +12,7 @@ import {
   getGuideArticle,
   guideArticlePath,
   type ArticleCollection,
+  type ArticleSummary,
   type GuideArticle,
   type GuideTable,
 } from "@/lib/guide/articles";
@@ -106,8 +107,9 @@ function indexMarkdown(
   ].join("\n");
 }
 
-/** 경로에 맞는 마크다운 — 제공하지 않는 경로·없는 글이면 null. `notes`는 DB에서 읽은 공개 노트 목록. */
-export function agentMarkdownFor(pathname: string, base: string, notes: GuideArticle[]): string | null {
+/** 경로에 맞는 마크다운 — 제공하지 않는 경로·없는 글이면 null. `notes`는 DB에서 읽은 공개 노트다
+ *  (목록 경로는 요약이면 되고, 글 한 편 경로는 본문까지 담긴 그 글이 들어 있어야 한다). */
+export function agentMarkdownFor(pathname: string, base: string, notes: ArticleSummary[]): string | null {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
   if (path === "/") return buildLlmsTxt(GUIDE_ARTICLES, base, notes);
   if (path === METHODOLOGY_PATH) return articleMarkdown(METHODOLOGY_ARTICLE, METHODOLOGY_COLLECTION, path, base);
@@ -137,9 +139,8 @@ export function agentMarkdownFor(pathname: string, base: string, notes: GuideArt
     return article ? articleMarkdown(article, GUIDE_COLLECTION, path, base) : null;
   }
   if (section === NOTES_BASE_PATH.slice(1) && slug) {
-    const collection = buildNotesCollection(notes);
-    const note = collection.find(slug);
-    return note ? articleMarkdown(note, collection, path, base) : null;
+    const note = notes.find((item): item is GuideArticle => item.slug === slug && "sections" in item);
+    return note ? articleMarkdown(note, buildNotesCollection(notes), path, base) : null;
   }
   return null;
 }
