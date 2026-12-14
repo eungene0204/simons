@@ -312,3 +312,26 @@ def test_open_link_is_appended_to_preview(post_to_x, monkeypatch, capsys, tmp_pa
     monkeypatch.setattr(sys, "argv", ["post_to_x.py", "본문", "--open-link", str(prompt_file)])
     with pytest.raises(SystemExit):  # --campaign 없이 링크만은 받지 않는다
         post_to_x.main()
+
+
+def test_attempt_is_logged_before_sending_even_if_the_post_fails(post_to_x, monkeypatch, tmp_path):
+    """무인 재시도가 중복 게시하지 않으려면, 응답을 못 받고 끊겨도 시도 기록이 남아야 한다."""
+    log = tmp_path / "posted.log"
+    post_file = tmp_path / "myth-01" / "post1.txt"
+    post_file.parent.mkdir()
+    post_file.write_text("테스트 글", encoding="utf-8")
+    monkeypatch.setattr(post_to_x, "POST_LOG", log)
+    monkeypatch.setattr(post_to_x, "load_credentials", lambda: {})
+
+    def _lost(*a, **k):
+        raise TimeoutError("응답 없음")
+
+    monkeypatch.setattr(post_to_x, "post_tweet", _lost)
+    monkeypatch.setattr(sys, "argv", ["post_to_x.py", "--file", str(post_file)])
+    post_to_x.main()
+    assert not log.exists()  # 미리보기는 남기지 않는다
+
+    monkeypatch.setattr(sys, "argv", ["post_to_x.py", "--file", str(post_file), "--post"])
+    with pytest.raises(TimeoutError):
+        post_to_x.main()
+    assert f" attempt {post_file.resolve()}" in log.read_text(encoding="utf-8")

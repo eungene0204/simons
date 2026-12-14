@@ -22,12 +22,29 @@ description: 연합뉴스 RSS(무료, X API 크레딧 미사용)에서 최근 �
 `scripts/daily.sh`가 launchd(`~/Library/LaunchAgents/im.nullstock.news-strategy-test.plist`)로 매일 12:00 KST에 `claude -p "/news-strategy-test 무인 실행 …"`을 띄운다(로그 `~/Library/Logs/nullstock-news-daily.log`).
 요청에 "무인 실행"이 있으면 물을 사람이 없으므로 아래처럼 바꿔 진행한다 — 나머지 절차는 같다.
 
-- 시작 전에 `daily.sh`가 `check_backend_fresh.sh`로 8000번 백엔드가 운영 코드(origin/main의 backend)와 같은지 본다 — 뒤처졌으면 알리고 그날은 건너뛴다(2026-11-26 사용자 결정. 11-25 '해석 단계에서 멈춤'은 v16.51 옛 서버를 시험한 결과였다). 속설 `myth_daily.sh`도 같은 검사를 쓴다.
+- 시작 전에 `daily.sh`가 코드를 따라잡고(`check_backend_fresh.sh`) 꺼진 서버를 켠다(`ensure_servers.sh`). 거기서 못 푼 문제는 요청문에 붙어 온다 — 아래 "문제가 생기면"대로 푼다 속설 `myth_daily.sh`도 같은 준비(`scripts/prepare.sh`)를 쓴다.
 - 사전 고지·질문(`AskUserQuestion`)을 하지 않는다. 사용자에게 물어야 할 일은 그 전략을 건너뛰고 `report.md`에 이유를 적는다.
 - 다른 세션이 데모 계정·9222를 쓰고 있으면(`run_test.sh`가 "[중단] 9222" 출력) 10분 간격으로 최대 3번 다시 시도하고, 그래도 막히면 남은 전략을 건너뛴다. 남의 브라우저를 끄지 않는다.
 - 끝나면 ⑥ 보고 내용을 `~/nullstock-news/<날짜>/report.md`로 쓴다: 사진은 `![](NN-slug/shot_b_overview.png)`처럼 상대 경로로, 해설은 `note.txt` 전문을 코드블록으로, 전략마다 `link.txt` 링크를 `[널스탁에서 같은 전략으로 열기](…)`로. 맨 위에 요약 표, 맨 아래에 건너뛴·뺀 전략과 이유. 알림·파일 열기는 `daily.sh`가 한다.
 - **결과(`result.json`)는 있지만 보고서에서 뺀 전략은 그 폴더에 `exclude.txt`(이유 한 줄)를 쓴다** — 연구노트 변환이 이 파일로 건너뛴다. 빠뜨리면 뺀 결과가 노트로 공개된다.
 - 코드·스킬·데이터를 고치지 않는다(해석 결함은 보고만 — 보고서와 결함 대기열, ⑤ 검수 참고). 커밋·게시하지 않는다 — 연구노트 게시는 이 세션이 끝난 뒤 `daily.sh`가 `publish_news_notes.sh`로 한다(아래 "연구노트 게시").
+
+## 문제가 생기면 — 해결하고 만든다 (2026-12-14 사용자 지시)
+
+만들지 못할 문제가 생기면 그날을 건너뛰지 말고 원인을 해결한 뒤 만든다. 무인 실행이든 손으로 돌리든 같다. 해결한 내용은 `report.md`(또는 보고)에 "해결한 문제" 절로 남긴다.
+
+| 문제 | 해결 |
+|---|---|
+| 서버가 꺼져 있음·도중에 꺼짐 | `bash .claude/skills/news-strategy-test/scripts/ensure_servers.sh` 후 로그(`~/Library/Logs/nullstock-dev-*.log`) 확인 |
+| 포트는 잡혀 있는데 응답 없음·옛 코드 서버 | 8000/3000을 잡은 PID의 작업 폴더(`lsof -a -p <PID> -d cwd`)가 이 저장소(워크트리 포함)면 **그 PID만** 끄고 다시 켠다. 다른 프로젝트면 끄지 않는다. `pkill` 금지 |
+| 원래 checkout이 ff 안 돼 옛 코드 | 원래 checkout은 건드리지 않는다. `~/nullstock-news/.serve-wt`에 origin/main 워크트리를 만들고(`git worktree add --detach` → `scripts/worktree.sh link`) `ensure_servers.sh <그 폴더>`로 켠다. 날짜 폴더의 `engine.txt`는 그 폴더의 `backend/engine/version.py` 값으로 다시 쓴다 |
+| 되묻기에서 멈춤 | 가장 중립적인 칩을 `answers`에 더해 그 폴더만 다시 돌린다 |
+| 업종·테마 이름이 다르게 잡힘 — 내가 정본에 없는 이름을 쓴 경우 | 정본 카탈로그 이름으로 바꿔 다시 돌린다 |
+| 해석·데이터·엔진 결함 | 그 전략은 빼고(`exclude.txt`·결함 대기열) 다른 기사·다른 유형으로 새 전략을 만들어 **5편 이상**을 채운다 |
+| 기사가 부족함·피드 실패 | `--hours 48`로 넓히거나 잠시 뒤 다시 받는다 |
+| 데모 계정·9222 사용 중 | 10분 간격으로 최대 3번 다시 시도(위 '무인 실행' 규칙). 남의 브라우저는 끄지 않는다 |
+
+**하지 않는 것**(해결에 이것이 필요하면 멈추고 보고한다): 코드·데이터(parquet) 수정, 커밋·푸시(연구노트 게시 스크립트는 예외), `git reset`·`stash`·미커밋 수정 버리기, 다른 프로젝트·남의 브라우저 종료, 운영 서버 조작.
 
 ## ① 기사 모으기
 
@@ -72,7 +89,7 @@ python3 .claude/skills/news-strategy-test/scripts/fetch_yonhap.py ~/nullstock-ne
 
 ## ④ 실행
 
-프론트(3000)·백엔드(8000)가 떠 있어야 한다(스킬은 서버를 띄우지 않는다). 전략 하나에 약 2~3분이며 차례로 돈다(동시 실행 금지 — 같은 계정 충돌):
+프론트(3000)·백엔드(8000)가 떠 있어야 한다 — 꺼져 있으면 `scripts/ensure_servers.sh`로 켠다(손으로 돌릴 때도 같다). 전략 하나에 약 2~3분이며 차례로 돈다(동시 실행 금지 — 같은 계정 충돌):
 
 ```bash
 for d in ~/nullstock-news/<날짜>/*/; do bash .claude/skills/news-strategy-test/scripts/run_test.sh "$d" || echo "[실패] $d"; done   # Bash timeout 600000, 길면 run_in_background

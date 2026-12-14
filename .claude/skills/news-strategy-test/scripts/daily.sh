@@ -9,20 +9,25 @@ notify() { osascript -e "display notification \"$1\" with title \"널스탁 뉴�
 source "$REPO/.claude/skills/news-strategy-test/scripts/auto_lock.sh"
 
 echo "=== $(date) 시작 ($DAY)"
-# 앱 서버는 띄우지 않는다 — 꺼져 있으면 알리고 끝낸다
-srv_msg="$(bash "$REPO/.claude/skills/news-strategy-test/scripts/check_servers.sh" 2>&1)" || { echo "$srv_msg"; notify "앱 서버가 응답하지 않아 건너뛰었어요"; exit 0; }
-# 운영보다 옛 코드로 해석하면 결과가 운영 결함인지 가릴 수 없다 — 알리고 그날은 건너뛴다(2026-11-26 사용자 결정)
-fresh_msg="$(bash "$REPO/.claude/skills/news-strategy-test/scripts/check_backend_fresh.sh" 2>&1)" || { echo "$fresh_msg"; notify "백엔드가 운영 코드보다 뒤처져 건너뛰었어요 — 로그 확인"; exit 0; }
-[ -n "$fresh_msg" ] && echo "$fresh_msg"
-acquire_auto_lock news || { notify "다른 자동 작업이 끝나지 않아 건너뛰었어요"; exit 0; }
+acquire_auto_lock news || acquire_auto_lock news || { notify "다른 자동 작업이 3시간 넘게 끝나지 않아 건너뛰었어요"; exit 0; }
+source "$REPO/.claude/skills/news-strategy-test/scripts/prepare.sh"
 cd "$REPO"
 # 연구노트에 싣는 엔진 버전 — 로컬 앱이 이 checkout으로 돌므로 실행 시각의 값을 남긴다(build_news_notes.py가 읽는다)
 mkdir -p "$HOME/nullstock-news/$DAY"
 sed -n 's/^ENGINE_VERSION = "\(.*\)"/\1/p' backend/engine/version.py > "$HOME/nullstock-news/$DAY/engine.txt"
-claude -p "/news-strategy-test 무인 실행: 오늘($DAY) 뉴스로 진행하고 보고는 report.md로 남겨" \
-  --permission-mode bypassPermissions --output-format text
-code=$?
 REPORT="$HOME/nullstock-news/$DAY/report.md"
+run_claude() {
+  claude -p "/news-strategy-test 무인 실행: 오늘($DAY) 뉴스로 진행하고 보고는 report.md로 남겨. $1" \
+    --permission-mode bypassPermissions --output-format text
+}
+run_claude "$problem_note"
+code=$?
+if [ ! -f "$REPORT" ]; then
+  echo "[재시도] report.md가 없다(코드 $code) — 10분 뒤 원인을 해결하고 이어서 만든다"
+  sleep 600
+  run_claude "앞선 실행이 report.md 없이 끝났다(코드 $code). 로그 $HOME/Library/Logs/nullstock-news-daily.log와 오늘 결과 폴더를 보고 원인을 해결한 뒤(스킬 '문제가 생기면'), 이미 result.json이 있는 전략은 두고 이어서 만들어"
+  code=$?
+fi
 if [ -f "$REPORT" ]; then
   # 연구노트 게시(2026-11-08 사용자 지시 — 뉴스 전략을 만들면 노트까지 자동으로). 13시 속설 작업도 노트를 시드하므로 잠금을 쥔 채 한다.
   pub_log="$(bash "$REPO/.claude/skills/news-strategy-test/scripts/publish_news_notes.sh" 2>&1)"; pub=$?

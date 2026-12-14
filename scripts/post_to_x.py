@@ -41,6 +41,8 @@ from urllib.parse import quote, urlencode
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
+# 게시 요청 기록 — 무인 재시도가 같은 글을 두 번 올리지 않게 보내기 전에 남긴다(myth_daily.sh가 읽는다)
+POST_LOG = Path.home() / "nullstock-cf" / "posted.log"
 
 TWEETS_URL = "https://api.x.com/2/tweets"
 MEDIA_UPLOAD_URL = "https://api.x.com/2/media/upload"
@@ -277,6 +279,12 @@ def post_tweet(
     return response.json()["data"]["id"]
 
 
+def log_post(event: str, detail: object) -> None:
+    POST_LOG.parent.mkdir(parents=True, exist_ok=True)
+    with POST_LOG.open("a", encoding="utf-8") as fh:
+        fh.write(f"{time.strftime('%Y-%m-%d')} {event} {detail}\n")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("text", nargs="?", help="올릴 글")
@@ -331,10 +339,12 @@ def main() -> None:
     media_ids = [upload_image(path, credentials) for path in args.image]
     if args.video:
         media_ids.append(upload_video(args.video, credentials))
+    log_post("attempt", args.file.resolve() if args.file else "(인자로 준 글)")
     tweet_id = post_tweet(
         text, credentials, quote_id=quote_id, reply_to_id=reply_to_id, media_ids=media_ids
     )
     print(f"게시 완료: https://x.com/i/web/status/{tweet_id}")
+    log_post("posted", tweet_id)
     print(f"POSTED_ID={tweet_id}")
 
 
