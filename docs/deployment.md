@@ -410,3 +410,41 @@ curl -s http://localhost:8000/model/status   # Modal LLM 연결 상태
 - **뉴스 시스템**: 현재 수집 비활성(`NEWSV2_COLLECTION_ENABLED=false`). 재개 시 로컬 postgres 컨테이너 부하·Supabase 통합 여부를 재검토.
 
 지금 단계에선 위 모두 YAGNI. 병목이 실제로 보일 때 대응한다.
+
+## Mac + Cloudflare Tunnel 운영 (2026-12-15)
+
+공개 `nullstock.im`과 `www.nullstock.im`을 Namecheap에서 Cloudflare DNS로 위임했다. 두 공개 호스트는 Cloudflare의 `nullstock-mac` 터널을 통해 Mac의 `127.0.0.1:3300` 웹 서비스로 연결된다. 백엔드는 Docker 내부 네트워크와 Mac 루프백에서 접근한다. 기존 개발 FastAPI를 종료해 운영 DB의 가상거래 루프가 중복되지 않도록 했다.
+
+현재 작업 폴더 `/Users/eugene/nullalgo/simons`를 운영 이미지의 빌드 컨텍스트로 사용한다. 별도의 코드 체크아웃이나 Git 푸시를 기다리지 않는다. 사용자 LaunchAgent `im.nullstock.workspace-deploy`가 30초마다 저장된 소스 변경을 확인하고, 두 번 연속 같은 상태일 때 새 이미지를 빌드한다. 빌드 중 소스가 바뀌면 해당 이미지는 배포하지 않는다. 운영 이미지는 현재 작업 파일을 사용하므로 커밋 전 변경도 반영된다.
+
+빌드가 끝나면 web·backend·KR 스케줄러를 새 이미지로 교체한다. 이미지와 백엔드 상태, 고정 한국 연구노트 결과를 확인하고, 기동 검증에 실패하면 직전 이미지로 복구한다. 실패한 소스 상태는 새 변경이 있거나 수동 재시도를 할 때 다시 배포한다. 수동으로 지금 배포하려면 아래 명령을 실행한다.
+
+```sh
+/usr/bin/python3 ~/.local/share/nullstock/deploy-workspace.py --now
+```
+
+운영 비밀 설정과 배포 파일은 `~/.local/share/nullstock`에 있다. 기존 release 경로는 운영 SQLite·트레이스 마운트에 사용한다. 시세는 `runtime-data` 볼륨을 사용한다. Docker Desktop과 macOS 로그인 세션이 실행 중이어야 운영 프로세스와 사용자 LaunchAgent가 동작한다.
+
+GitHub Actions의 기존 Contabo SSH 배포 작업을 제거했다. PR 및 `main` 푸시에서 기존 검사 작업이 실행된다. Git에는 기록할 파일만 스테이징하고 평소처럼 커밋·푸시한다. CI 결과와 Mac의 직접 배포는 서로를 기다리지 않는다.
+
+운영 Supabase DB에 읽기 전용으로 접속했다. 운영 빌드, 백엔드 상태 HTTP 200, 두 공개 호스트의 HTTPS 연구노트 HTTP 200과 수익률 −65.74%, 최대 낙폭 −87.11%를 확인했다. 로컬 DNS 캐시가 이전 주소를 반환해 공개 리졸버가 반환한 Cloudflare IP를 사용해 검증했다. 운영 앱은 Supabase 기본 프로젝트 도메인으로 Google OAuth를 시작하며 Google로의 HTTP 302와 Supabase 콜백 주소를 확인했다. 실제 계정 로그인과 앱 세션 생성은 별도로 확인해야 한다.
+
+전환 직후 Mac의 기본 DNS(168.126.63.1)는 `www`에 이전 Contabo 주소를 반환해 Chrome에서 접속이 실패했다. Cloudflare 공개 DNS에서 받은 주소로 두 홈의 HTTPS 200을 확인했다. DNS 이전 검증에서는 기본 시스템 리졸버와 공개 리졸버의 응답을 함께 검사하고, 기본 리졸버가 이전 주소를 돌려주는 동안 일반 접속 검증은 보류 상태로 기록한다.
+
+### Mac 연결 장애 안내
+
+Cloudflare Worker `nullstock-offline`을 `nullstock.im/*`과 `www.nullstock.im/*`에 적용했다. 브라우저 문서 GET 요청에서 터널 장애(HTTP 530) 등 원본 연결 오류가 발생하면 한국어 안내를 HTTP 503으로 반환한다. 안내 응답은 캐시하지 않으며 일반 응답과 API·정적 파일 요청을 원본으로 전달한다. 작업 파일은 `~/.local/share/nullstock/edge`에 두었다. 다시 배포할 때는 그 디렉터리에서 `npx --yes wrangler deploy`를 실행한다.
+
+로컬에서 정상 응답, 리다이렉트, 404, 502, 터널 530, 연결 예외, API, 정적 요청을 검증했다. 배포 후 두 공개 주소의 연구노트가 응답하고 기준 성과값이 일치하는 것을 확인했다. 운영 터널의 연결을 유지한 상태에서 검증했다.
+
+### Mac 네이티브 MLX 추론
+
+운영 web과 backend의 OpenAI 호환 요청을 `http://host.docker.internal:8182/v1`로 보낸다. 기존 클라이언트의 설정 이름과 로그에는 `OPENROUTER` 표기가 남지만 URL은 Mac의 로컬 게이트웨이로 고정되며 운영 인증에는 로컬 토큰을 사용한다. 외부 모델 폴백 목록과 EXAONE 키를 비우고, 호환 클라이언트의 Ollama 폴백 주소는 컨테이너 루프백의 미사용 포트로 지정했다.
+
+`im.nullstock.mlx` 사용자 LaunchAgent가 네이티브 `mlx-vlm`에서 `mlx-community/Qwen3.6-35B-A3B-4bit`를 실행한다. `im.nullstock.mlx-gateway`는 기존 클라이언트의 추론 비활성화 옵션을 MLX 형식으로 변환하며 JSON과 SSE 응답을 전달한다. 두 서비스는 Mac 루프백에 바인딩한다. 런타임 파일과 로그는 `~/.local/share/nullstock`에 있다.
+
+운영 컨테이너의 실제 환경으로 한국어 매수·매도 조건의 기간 20일·60일을 비스트리밍 JSON과 SSE에서 검증했다.
+
+전체 한국어 전략 생성 표본은 3만 토큰 이상을 사용한 MLX 호출을 여러 번 실행했다. 첫 표본은 100초 관측 시간 안에 완료되지 않았고, 초기 복구 호출은 응답 토큰 한도에서 JSON이 잘렸다. 요청의 입력·출력 합계가 초기 32,768토큰 컨텍스트를 넘지 못해 잘리는 동작을 확인하고 MLX 컨텍스트를 65,536토큰으로 조정했다. 전체 전략 해석의 속도와 품질은 짧은 JSON·SSE 연결 검증과 별도로 확인한다.
+
+후속 검증에서 기존 `StrategyIntent` JSON 스키마를 모델에 전달했다. 게이트웨이는 전략 해석 시스템 프롬프트에만 이 스키마를 사용한다. 스키마 파일은 운영 이미지의 Pydantic 계약에서 생성하며, 해당 계약이 바뀌면 함께 다시 생성한다. 운영 스트리밍 경로에서 코스피200, 종가의 20일 이동평균 상향 돌파 매수, 60일 이동평균 하향 돌파 매도를 정확히 확인했다. 콜드 요청은 약 96초가 걸렸고 JSON 복구 호출 없이 해석 검증을 통과했다.
